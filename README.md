@@ -24,3 +24,39 @@ not certify compliance with any regulation (SR 11-7, EU AI Act, or otherwise).
 ## Status
 
 Project Status Update 1 in progress: environment setup.
+
+## Ingestion and PSI proof of concept (Status Update 3)
+
+Requirements: Docker Desktop, Python 3.11.
+
+1. Start the database (schema is applied automatically on a fresh volume):
+
+       docker compose up -d
+
+2. Create the environment and run the tests (28 original + 21 PSI tests):
+
+       cd backend
+       py -3.11 -m venv .venv
+       .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+       .venv\Scripts\python.exe -m pytest -v
+
+3. Start the API (interactive docs at http://localhost:8000/docs):
+
+       .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+
+4. In a second terminal, from the repository root, load the German Credit sample
+   (1,000 decisions, needs data/credit/german.data):
+
+       backend\.venv\Scripts\python.exe tools\load_german_credit.py
+
+5. Verify in SQL:
+
+       docker compose exec db psql -U sentinel -d sentinel -c "SELECT count(*), count(DISTINCT record_hash) FROM decision_records;"
+
+6. Run PSI on the stored data (real split plus a labelled simulated shift):
+
+       backend\.venv\Scripts\python.exe tools\run_psi.py
+
+Endpoints: GET /health, POST /api/v1/models, POST /api/v1/decisions.
+PSI hand-computed validation and edge cases: docs/psi-validation.md.
+Not built yet: CSV/JSON upload, audit hash chain, other drift metrics.

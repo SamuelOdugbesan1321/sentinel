@@ -1,19 +1,30 @@
-from datetime import datetime
+import math
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 
 class DecisionRecord(BaseModel):
     """One model decision as sent by a monitored model."""
 
     model_id: str = Field(min_length=1)
-    decided_at: datetime
+    decided_at: AwareDatetime  # timezone is required so the stored instant is unambiguous
     features: dict[str, Any]
     prediction_score: float = Field(ge=0.0, le=1.0)
     decision_outcome: int = Field(ge=0, le=1)
     true_label: Optional[int] = Field(default=None, ge=0, le=1)
     protected_attrs: Optional[dict[str, Any]] = None
+
+    @field_validator("features", "protected_attrs")
+    @classmethod
+    def reject_non_finite_numbers(cls, value):
+        # NaN and Infinity are not valid JSON, so PostgreSQL JSONB would reject them.
+        # Only top-level values are checked.
+        if value is not None:
+            for key, item in value.items():
+                if isinstance(item, float) and not math.isfinite(item):
+                    raise ValueError(f"'{key}' must be a finite number")
+        return value
 
 
 class IngestResult(BaseModel):

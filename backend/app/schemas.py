@@ -1,5 +1,7 @@
 import math
-from typing import Any, Optional
+from datetime import datetime
+from typing import Any, Literal, Optional
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
@@ -28,4 +30,18 @@ class DecisionRecord(BaseModel):
 
 
 class IngestResult(BaseModel):
+    batch_id: UUID
     accepted: int
+
+
+class ModelCreate(BaseModel):
+    """A model to monitor. It must be registered before its decisions are accepted."""
+
+    model_id: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
+    display_name: str = Field(min_length=1)
+    model_type: Literal["credit", "fraud"]
+    version: str = Field(default="1", min_length=1)
+
+
+class ModelOut(ModelCreate):
+    created_at: datetime

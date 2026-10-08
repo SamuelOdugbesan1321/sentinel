@@ -1,0 +1,152 @@
+"""Population Stability Index (PSI), the first drift metric in Sentinel.
+
+PSI compares how a value is distributed in a baseline window (expected) with a
+comparison window (actual). Both are split into the same bins:
+
+    PSI = sum over bins of (actual% - expected%) * ln(actual% / expected%)
+
+Rule of thumb: below 0.1 stable, 0.1 to 0.25 moderate shift, above 0.25 large shift.
+
+Edge cases handled here:
+  * empty bins / zero proportions: a proportion is never allowed below EPSILON,
+    so ln(0) and division by zero cannot happen;
+  * missing values (None / NaN): left out of the bins and reported as a fraction;
+  * very small windows: fewer than MIN_WINDOW usable values raises InsufficientData
+    instead of returning a number that means nothing;
+  * constant baseline column: quantile bins cannot be built, so the baseline value
+    gets its own bin and everything else counts as "other" (flagged in the result).
+
+Pure Python (standard library only) on purpose.
+"""
+import math
+from bisect import bisect_left
+from collections import Counter
+from dataclasses import dataclass
+
+EPSILON = 1e-4
+MIN_WINDOW = 30
+DEFAULT_BINS = 10
+
+
+class InsufficientData(ValueError):
+    """A window has too few usable values to compute a meaningful PSI."""
+
+
+@dataclass(frozen=True)
+class PsiResult:
+    psi: float
+    status: str  # "ok" or "constant_baseline"
+    n_baseline: int  # usable (non-missing) values
+    n_comparison: int
+    missing_baseline: float  # fraction of values that were missing
+    missing_comparison: float
+    n_bins: int
+
+
+def psi_from_proportions(expected, actual, epsilon=EPSILON):
+    """PSI from two lists of bin proportions (each must sum to 1)."""
+    if len(expected) != len(actual) or len(expected) == 0:
+        raise ValueError("expected and actual must be non-empty and the same length")
+    for name, props in (("expected", expected), ("actual", actual)):
+        if any(p < 0 for p in props):
+            raise ValueError(f"{name} contains a negative proportion")
+        if abs(sum(props) - 1.0) > 1e-6:
+            raise ValueError(f"{name} proportions must sum to 1, got {sum(props)}")
+    total = 0.0
+    for e, a in zip(expected, actual):
+        e = max(e, epsilon)
+        a = max(a, epsilon)
+        total += (a - e) * math.log(a / e)
+    return total
+
+
+def interpret(psi):
+    if psi < 0.1:
+        return "stable"
+    if psi <= 0.25:
+        return "moderate"
+    return "significant"
+
+
+def _is_missing(value):
+    return value is None or (isinstance(value, float) and math.isnan(value))
+
+
+def _clean(values, min_size):
+    clean = [v for v in values if not _is_missing(v)]
+    if len(clean) < min_size:
+        raise InsufficientData(
+            f"{len(clean)} usable values, need at least {min_size}"
+        )
+    return clean, 1 - len(clean) / len(values)
+
+
+def _quantile(sorted_values, q):
+    pos = q * (len(sorted_values) - 1)
+    lo = int(pos)
+    hi = min(lo + 1, len(sorted_values) - 1)
+    return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (pos - lo)
+
+
+def _proportions(counts, n):
+    return [c / n for c in counts]
+
+
+def psi_numeric(baseline, comparison, bins=DEFAULT_BINS, min_size=MIN_WINDOW,
+                epsilon=EPSILON):
+    base, miss_b = _clean(baseline, min_size)
+    comp, miss_c = _clean(comparison, min_size)
+
+    if min(base) == max(base):
+        # Constant baseline: one bin for the baseline value, one for anything else.
+        c = base[0]
+        expected = [1.0, 0.0]
+        equal = sum(1 for v in comp if v == c)
+        actual = [equal / len(comp), 1 - equal / len(comp)]
+        status, n_bins = "constant_baseline", 2
+    else:
+        ordered = sorted(base)
+        edges = sorted({_quantile(ordered, i / bins) for i in range(1, bins)})
+        n_bins = len(edges) + 1
+        # Outer bins are open-ended, so comparison values outside the baseline
+        # range still land in the first or last bin.
+        expected = _proportions(
+            _count_bins(base, edges, n_bins), len(base))
+        actual = _proportions(
+            _count_bins(comp, edges, n_bins), len(comp))
+        status = "ok"
+
+    return PsiResult(
+        psi=psi_from_proportions(expected, actual, epsilon),
+        status=status,
+        n_baseline=len(base),
+        n_comparison=len(comp),
+        missing_baseline=miss_b,
+        missing_comparison=miss_c,
+        n_bins=n_bins,
+    )
+
+
+def _count_bins(values, edges, n_bins):
+    counts = [0] * n_bins
+    for v in values:
+        counts[bisect_left(edges, v)] += 1
+    return counts
+
+
+def psi_categorical(baseline, comparison, min_size=MIN_WINDOW, epsilon=EPSILON):
+    base, miss_b = _clean(baseline, min_size)
+    comp, miss_c = _clean(comparison, min_size)
+    base_counts, comp_counts = Counter(base), Counter(comp)
+    categories = sorted(set(base_counts) | set(comp_counts), key=str)
+    expected = [base_counts[c] / len(base) for c in categories]
+    actual = [comp_counts[c] / len(comp) for c in categories]
+    return PsiResult(
+        psi=psi_from_proportions(expected, actual, epsilon),
+        status="ok",
+        n_baseline=len(base),
+        n_comparison=len(comp),
+        missing_baseline=miss_b,
+        missing_comparison=miss_c,
+        n_bins=len(categories),
+    )

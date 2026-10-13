@@ -45,3 +45,15 @@ class ModelCreate(BaseModel):
 
 class ModelOut(ModelCreate):
     created_at: datetime
+
+
+class RowError(BaseModel):
+    row: int  # CSV: line number (the header is row 1); JSON: position in the list, from 1
+    error: str
+
+
+class UploadResult(BaseModel):
+    batch_id: UUID
+    accepted: int
+    rejected: int
+    errors: list[RowError] = []  # the first rejected rows only; `rejected` is the full count

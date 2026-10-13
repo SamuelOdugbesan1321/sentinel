@@ -1,12 +1,13 @@
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, UploadFile
 
 from . import store
 from .db import get_conn
-from .schemas import DecisionRecord, IngestResult, ModelCreate, ModelOut
+from .schemas import DecisionRecord, IngestResult, ModelCreate, ModelOut, UploadResult
+from .upload import MAX_UPLOAD_BYTES, UploadError, parse_csv, parse_json
 
 app = FastAPI(
     title="Sentinel API",
-    version="0.1.0",
+    version="0.2.0",
     description="Real-time AI governance and monitoring platform (capstone prototype).",
 )
 
@@ -38,3 +39,49 @@ def ingest_decisions(records: list[DecisionRecord], conn=Depends(get_conn)):
             detail="model is not registered; register it first with POST /api/v1/models",
         )
     return IngestResult(batch_id=batch_id, accepted=accepted)
+
+
+@app.post("/api/v1/decisions/upload", response_model=UploadResult, status_code=202)
+def upload_decisions(model_id: str, file: UploadFile, conn=Depends(get_conn)):
+    """Upload a .csv or .json file of decisions for one registered model.
+
+    Valid rows are stored in one batch; invalid rows are reported with their row
+    number. If no row is valid, nothing is stored and the response is 422."""
+    name = (file.filename or "").lower()
+    if name.endswith(".csv"):
+        kind, parser = "csv", parse_csv
+    elif name.endswith(".json"):
+        kind, parser = "json", parse_json
+    else:
+        raise HTTPException(status_code=415, detail="unsupported file type: upload a .csv or .json file")
+
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="file is larger than the 50 MB limit")
+
+    try:
+        parsed = parser(content, model_id)
+    except UploadError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if not parsed.records:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "no valid records in the file",
+                "rejected": parsed.rejected,
+                "errors": parsed.errors,
+            },
+        )
+
+    try:
+        batch_id, accepted = store.store_decisions(conn, parsed.records, source=kind)
+    except store.InvalidBatch as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except store.ModelNotFound:
+        raise HTTPException(
+            status_code=404,
+            detail="model is not registered; register it first with POST /api/v1/models",
+        )
+    return UploadResult(
+        batch_id=batch_id, accepted=accepted, rejected=parsed.rejected, errors=parsed.errors
+    )

@@ -123,3 +123,6 @@ CREATE TRIGGER audit_log_no_truncate
     FOR EACH STATEMENT EXECUTE FUNCTION audit_log_block_mutation();
 
 COMMIT;
+
+-- Duplicate check on ingestion looks up (model_id, record_hash).
+CREATE INDEX IF NOT EXISTS idx_decisions_model_hash ON decision_records (model_id, record_hash);

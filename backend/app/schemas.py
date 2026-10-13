@@ -32,6 +32,7 @@ class DecisionRecord(BaseModel):
 class IngestResult(BaseModel):
     batch_id: UUID
     accepted: int
+    duplicates: int = 0  # records skipped because the same record was already stored
 
 
 class ModelCreate(BaseModel):
@@ -56,4 +57,5 @@ class UploadResult(BaseModel):
     batch_id: UUID
     accepted: int
     rejected: int
+    duplicates: int = 0
     errors: list[RowError] = []  # the first rejected rows only; `rejected` is the full count

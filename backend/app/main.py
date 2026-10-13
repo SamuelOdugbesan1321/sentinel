@@ -7,7 +7,7 @@ from .upload import MAX_UPLOAD_BYTES, UploadError, parse_csv, parse_json
 
 app = FastAPI(
     title="Sentinel API",
-    version="0.2.0",
+    version="0.3.0",
     description="Real-time AI governance and monitoring platform (capstone prototype).",
 )
 
@@ -30,7 +30,7 @@ def register_model(model: ModelCreate, conn=Depends(get_conn)):
 @app.post("/api/v1/decisions", response_model=IngestResult, status_code=202)
 def ingest_decisions(records: list[DecisionRecord], conn=Depends(get_conn)):
     try:
-        batch_id, accepted = store.store_decisions(conn, records)
+        outcome = store.store_batch(conn, records)
     except store.InvalidBatch as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except store.ModelNotFound:
@@ -38,7 +38,11 @@ def ingest_decisions(records: list[DecisionRecord], conn=Depends(get_conn)):
             status_code=404,
             detail="model is not registered; register it first with POST /api/v1/models",
         )
-    return IngestResult(batch_id=batch_id, accepted=accepted)
+    except store.AllDuplicates as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return IngestResult(
+        batch_id=outcome.batch_id, accepted=outcome.stored, duplicates=outcome.duplicates
+    )
 
 
 @app.post("/api/v1/decisions/upload", response_model=UploadResult, status_code=202)
@@ -46,7 +50,9 @@ def upload_decisions(model_id: str, file: UploadFile, conn=Depends(get_conn)):
     """Upload a .csv or .json file of decisions for one registered model.
 
     Valid rows are stored in one batch; invalid rows are reported with their row
-    number. If no row is valid, nothing is stored and the response is 422."""
+    number; rows that are already stored are skipped and counted as duplicates.
+    If no row is valid, nothing is stored and the response is 422 (409 if every
+    valid row was already stored)."""
     name = (file.filename or "").lower()
     if name.endswith(".csv"):
         kind, parser = "csv", parse_csv
@@ -74,7 +80,7 @@ def upload_decisions(model_id: str, file: UploadFile, conn=Depends(get_conn)):
         )
 
     try:
-        batch_id, accepted = store.store_decisions(conn, parsed.records, source=kind)
+        outcome = store.store_batch(conn, parsed.records, source=kind)
     except store.InvalidBatch as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except store.ModelNotFound:
@@ -82,6 +88,12 @@ def upload_decisions(model_id: str, file: UploadFile, conn=Depends(get_conn)):
             status_code=404,
             detail="model is not registered; register it first with POST /api/v1/models",
         )
+    except store.AllDuplicates as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     return UploadResult(
-        batch_id=batch_id, accepted=accepted, rejected=parsed.rejected, errors=parsed.errors
+        batch_id=outcome.batch_id,
+        accepted=outcome.stored,
+        rejected=parsed.rejected,
+        duplicates=outcome.duplicates,
+        errors=parsed.errors,
     )

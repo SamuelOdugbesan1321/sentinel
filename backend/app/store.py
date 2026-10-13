@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from uuid import UUID
 
 from psycopg import Connection
@@ -19,6 +20,21 @@ class InvalidBatch(Exception):
     pass
 
 
+class AllDuplicates(Exception):
+    """Every record in the request is already stored (or repeated in the request)."""
+
+    def __init__(self, duplicates: int):
+        super().__init__(f"all {duplicates} records are duplicates of stored records")
+        self.duplicates = duplicates
+
+
+@dataclass
+class BatchOutcome:
+    batch_id: UUID
+    stored: int
+    duplicates: int
+
+
 def register_model(conn: Connection, model: ModelCreate) -> dict:
     """Add a model to model_registry. Raises ModelExists if the id is taken."""
     row = conn.execute(
@@ -37,12 +53,17 @@ def register_model(conn: Connection, model: ModelCreate) -> dict:
     return row
 
 
-def store_decisions(
+def store_batch(
     conn: Connection, records: list[DecisionRecord], source: str = "api"
-) -> tuple[UUID, int]:
+) -> BatchOutcome:
     """Store one batch of decisions: one ingest_batches row plus one
-    decision_records row per record (each with its SHA-256 record_hash),
-    all in a single transaction. Returns (batch_id, number stored)."""
+    decision_records row per NEW record (each with its SHA-256 record_hash),
+    all in a single transaction.
+
+    A record is a duplicate when the same model already has a stored record with the
+    same record_hash, or when the same record appears earlier in this request.
+    Duplicates are skipped and counted. If nothing is new, AllDuplicates is raised
+    and nothing is stored."""
     if not records:
         raise InvalidBatch("the request contains no records")
     if len({r.model_id for r in records}) != 1:
@@ -55,13 +76,34 @@ def store_decisions(
     if found is None:
         raise ModelNotFound(model_id)
 
+    unique, seen = [], set()
+    for record in records:
+        record_hash = compute_record_hash(record)
+        if record_hash not in seen:  # a repeat inside the request: keep the first
+            seen.add(record_hash)
+            unique.append((record, record_hash))
+
+    stored_hashes = {
+        row["record_hash"]
+        for row in conn.execute(
+            "SELECT record_hash FROM decision_records "
+            "WHERE model_id = %s AND record_hash = ANY(%s)",
+            (model_id, [h for _, h in unique]),
+        ).fetchall()
+    }
+    fresh = [(r, h) for r, h in unique if h not in stored_hashes]
+    duplicates = len(records) - len(fresh)
+    if not fresh:
+        conn.rollback()
+        raise AllDuplicates(duplicates)
+
     batch_id = conn.execute(
         """
         INSERT INTO ingest_batches (model_id, source_type, record_count)
         VALUES (%s, %s, %s)
         RETURNING batch_id
         """,
-        (model_id, source, len(records)),
+        (model_id, source, len(fresh)),
     ).fetchone()["batch_id"]
 
     rows = [
@@ -74,9 +116,9 @@ def store_decisions(
             r.decision_outcome,
             r.true_label,
             None if r.protected_attrs is None else Jsonb(r.protected_attrs),
-            compute_record_hash(r),
+            record_hash,
         )
-        for r in records
+        for r, record_hash in fresh
     ]
     with conn.cursor() as cur:
         cur.executemany(
@@ -89,4 +131,12 @@ def store_decisions(
             rows,
         )
     conn.commit()
-    return batch_id, len(records)
+    return BatchOutcome(batch_id=batch_id, stored=len(fresh), duplicates=duplicates)
+
+
+def store_decisions(
+    conn: Connection, records: list[DecisionRecord], source: str = "api"
+) -> tuple[UUID, int]:
+    """Same as store_batch, returning (batch_id, number stored)."""
+    outcome = store_batch(conn, records, source)
+    return outcome.batch_id, outcome.stored

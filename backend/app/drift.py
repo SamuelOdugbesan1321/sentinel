@@ -150,3 +150,83 @@ def psi_categorical(baseline, comparison, min_size=MIN_WINDOW, epsilon=EPSILON):
         missing_comparison=miss_c,
         n_bins=len(categories),
     )
+
+
+# ---------------------------------------------------------------------------
+# Kolmogorov-Smirnov two-sample test (the second drift metric)
+#
+# D = the largest vertical gap between the two empirical CDFs. It is 0 for identical
+# samples and 1 when the samples do not overlap at all. Unlike PSI it needs no bins.
+# The p-value answers "how likely is a gap this large if both samples came from the
+# same distribution?" and is the asymptotic Kolmogorov distribution with Stephens'
+# small-sample correction, which is accurate enough for windows of 30+ values.
+# With very large windows even a tiny, harmless D gets a tiny p-value, so alerts
+# should look at D as well as p.
+# ---------------------------------------------------------------------------
+KS_ALPHA = 0.05
+
+
+@dataclass(frozen=True)
+class KsResult:
+    statistic: float  # D, between 0 and 1
+    p_value: float
+    n_baseline: int  # usable (non-missing) values
+    n_comparison: int
+    missing_baseline: float  # fraction of values that were missing
+    missing_comparison: float
+
+
+def ks_statistic_sorted(a, b):
+    """D for two ascending lists. Ties are handled by stepping over every copy of a
+    value before the CDFs are compared. Integer arithmetic until the final division,
+    so the result is exact."""
+    n, m = len(a), len(b)
+    if n == 0 or m == 0:
+        raise ValueError("both samples must be non-empty")
+    i = j = 0
+    biggest = 0  # max |i*m - j*n|
+    while i < n and j < m:
+        x = a[i] if a[i] <= b[j] else b[j]
+        while i < n and a[i] == x:
+            i += 1
+        while j < m and b[j] == x:
+            j += 1
+        biggest = max(biggest, abs(i * m - j * n))
+    return biggest / (n * m)
+
+
+def _kolmogorov_sf(lam):
+    """P(K > lam) for the Kolmogorov distribution: 2 * sum (-1)^(k-1) exp(-2 k^2 lam^2)."""
+    if lam <= 0:
+        return 1.0
+    total = 0.0
+    for k in range(1, 101):
+        term = (-1) ** (k - 1) * math.exp(-2.0 * k * k * lam * lam)
+        total += term
+        if abs(term) <= 1e-12 * abs(total):
+            return min(1.0, max(0.0, 2.0 * total))
+    return 1.0  # lam so small that the series does not converge: p is 1 for practical purposes
+
+
+def ks_p_value(d, n, m):
+    en = math.sqrt(n * m / (n + m))
+    return _kolmogorov_sf((en + 0.12 + 0.11 / en) * d)
+
+
+def ks_two_sample(baseline, comparison, min_size=MIN_WINDOW):
+    base, miss_b = _clean(baseline, min_size)
+    comp, miss_c = _clean(comparison, min_size)
+    d = ks_statistic_sorted(sorted(base), sorted(comp))
+    return KsResult(
+        statistic=d,
+        p_value=ks_p_value(d, len(base), len(comp)),
+        n_baseline=len(base),
+        n_comparison=len(comp),
+        missing_baseline=miss_b,
+        missing_comparison=miss_c,
+    )
+
+
+def ks_drift(result, alpha=KS_ALPHA):
+    """True when the KS test rejects 'same distribution' at significance alpha."""
+    return result.p_value < alpha

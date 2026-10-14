@@ -60,3 +60,15 @@ Requirements: Docker Desktop, Python 3.11.
 Endpoints: GET /health, POST /api/v1/models, POST /api/v1/decisions.
 PSI hand-computed validation and edge cases: docs/psi-validation.md.
 Not built yet: CSV/JSON upload, audit hash chain, other drift metrics.
+
+## Update 4: upload, duplicates, rolling drift, KS, fairness
+
+- Upload a CSV or JSON file of decisions: `POST /api/v1/decisions/upload?model_id=...`
+  (details in the endpoint docs at `/docs`). Bad rows are reported by row number, rows
+  already stored are skipped and counted as `duplicates` (409 if all are duplicates).
+- Rolling-window PSI (`backend/app/window.py`) and KS test (`backend/app/drift.py`,
+  `backend/app/window_ks.py`): see `docs/ks-validation.md` and `docs/psi-validation.md`.
+- Demographic parity difference (`backend/app/fairness.py`), first fairness metric.
+- How the modules connect and what is not connected yet: `docs/integration-notes.md`.
+- Scripts: `tools/run_dpd.py`, `tools/bench_window.py`, `tools/check_ks_vs_scipy.py`,
+  `tools/load_fraud.py`.

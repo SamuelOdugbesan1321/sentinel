@@ -5,26 +5,27 @@ decisions made on the way. Status at the end of Update 4.
 
 ## 1. Data flow today
 
-CSV / JSON file ----> POST /api/v1/decisions/upload --+
-JSON list ----> POST /api/v1/decisions ----------+
-v
-schemas.py (DecisionRecord) <-- upload.py parses and rejects bad rows
-|
-v
-store.py: check model is registered -> SHA-256 record_hash per record
--> skip duplicates -> ONE transaction:
-ingest_batches row + decision_records rows
-|
-v
-TimescaleDB: model_registry, ingest_batches, decision_records (hypertable)
-|
-read by tools/ scripts (not by the API yet)
-v
-drift.py psi_numeric / psi_categorical / ks_two_sample
-window.py RollingPsi, RollingFeatureMonitor (incremental PSI)
-window_ks.py RollingKs (sorted-window KS)
-fairness.py demographic_parity_difference, dpd_from_records
-
+~~~
+ CSV / JSON file ----> POST /api/v1/decisions/upload --+
+ JSON list      ----> POST /api/v1/decisions ----------+
+                                                       v
+   schemas.py (DecisionRecord)  <-- upload.py parses and rejects bad rows
+                                                       |
+                                                       v
+   store.py: check model is registered -> SHA-256 record_hash per record
+             -> skip duplicates -> ONE transaction:
+                ingest_batches row + decision_records rows
+                                                       |
+                                                       v
+   TimescaleDB: model_registry, ingest_batches, decision_records (hypertable)
+                                                       |
+                        read by tools/ scripts (not by the API yet)
+                                                       v
+   drift.py     psi_numeric / psi_categorical / ks_two_sample
+   window.py    RollingPsi, RollingFeatureMonitor     (incremental PSI)
+   window_ks.py RollingKs                             (sorted-window KS)
+   fairness.py  demographic_parity_difference, dpd_from_records
+~~~
 
 ## 2. What is connected and verified
 
@@ -110,12 +111,13 @@ does, so part of the speed-up comes from not repeating that work.
 
 ## 8. How to run what exists
 
+~~~
 cd backend
-.venv\Scripts\python.exe -m pytest -q -rs # all tests (database needed for the DB ones)
+.venv\Scripts\python.exe -m pytest -q -rs                         # all tests (database needed for the DB ones)
 cd ..
-backend.venv\Scripts\python.exe tools\run_psi.py # PSI on stored German Credit decisions
-backend.venv\Scripts\python.exe tools\run_dpd.py # demographic parity on stored decisions
-backend.venv\Scripts\python.exe tools\bench_window.py # rolling vs full recomputation
-backend.venv\Scripts\python.exe tools\check_ks_vs_scipy.py # KS against SciPy
-backend.venv\Scripts\python.exe tools\load_fraud.py --rows 10000 # NFR-01 timing (API must be running)
-
+backend\.venv\Scripts\python.exe tools\run_psi.py                 # PSI on stored German Credit decisions
+backend\.venv\Scripts\python.exe tools\run_dpd.py                 # demographic parity on stored decisions
+backend\.venv\Scripts\python.exe tools\bench_window.py            # rolling vs full recomputation
+backend\.venv\Scripts\python.exe tools\check_ks_vs_scipy.py       # KS against SciPy
+backend\.venv\Scripts\python.exe tools\load_fraud.py --rows 10000 # NFR-01 timing (API must be running)
+~~~

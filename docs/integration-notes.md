@@ -79,7 +79,7 @@ Conventions shared by every metric, so the modules can be combined:
 ## 5. Window size matters (finding)
 
 Even with no drift at all, PSI computed from few records is inflated. With 10 bins and a
-baseline of 2,000 records, the average PSI for identical distributions is about 0.12
+baseline of 2,000 records, the average PSI for identical distributions is about 0.11
 for a window of 100 records but about 0.02 for 500 (`test_small_windows_overstate_drift_because_of_sampling_noise`).
 A window of 100 can therefore show "moderate drift" (PSI above 0.1) that is only
 sampling noise. Practical consequence: use windows of several hundred records for

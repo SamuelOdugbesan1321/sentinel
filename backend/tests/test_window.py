@@ -159,7 +159,7 @@ def test_monitor_treats_an_absent_feature_as_missing():
 
 def test_small_windows_overstate_drift_because_of_sampling_noise():
     # Even with no drift at all, PSI from few records is inflated: with 10 bins the
-    # average is about 0.12 at 100 records but about 0.02 at 500 (see
+    # average is about 0.11 at 100 records but about 0.02 at 500 (see
     # docs/integration-notes.md). So the window size must be chosen with this in mind.
     def average_no_drift_psi(window_size):
         total = 0.0

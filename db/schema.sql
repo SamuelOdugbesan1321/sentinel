@@ -86,17 +86,21 @@ CREATE TABLE alerts (
     rule_id     UUID           NOT NULL REFERENCES policy_rules(rule_id),
     snapshot_id UUID           NOT NULL,
     model_id    TEXT           NOT NULL REFERENCES model_registry(model_id),
+    window_end  TIMESTAMPTZ    NOT NULL,
     severity    severity_level NOT NULL,
     status      alert_state    NOT NULL DEFAULT 'open',
     message     TEXT           NOT NULL,
     raised_at   TIMESTAMPTZ    NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_alerts_feed ON alerts (model_id, status, raised_at DESC);
+-- One alert per rule per window: re-running an evaluation cannot duplicate alerts.
+CREATE UNIQUE INDEX uq_alerts_rule_window ON alerts (rule_id, window_end);
 
+-- No foreign key: audit entries must outlive registry rows.
 CREATE TABLE audit_log (
     entry_id   BIGSERIAL        PRIMARY KEY,
     logged_at  TIMESTAMPTZ      NOT NULL DEFAULT now(),
-    model_id   TEXT                     REFERENCES model_registry(model_id),
+    model_id   TEXT,
     entry_type audit_entry_kind NOT NULL,
     ref_id     UUID,
     payload    JSONB            NOT NULL,

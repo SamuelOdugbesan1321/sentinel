@@ -2,11 +2,15 @@
 
 These are the endpoints the dashboard uses: list the registered models, list which
 metric/target series a model has, return one series as time-ordered points, and
-(re)compute a model's snapshots with the rolling-window runner.
+(re)compute a model's snapshots with the rolling-window runner. Since Status
+Update 6 a run also writes an audit entry and, unless told not to, evaluates the
+model's policy rules against the new snapshots.
 """
+import hashlib
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from . import runner
+from . import alerting, audit, runner
 from .db import get_conn
 
 router = APIRouter(prefix="/api/v1", tags=["metrics"])
@@ -18,6 +22,22 @@ def _require_model(conn, model_id):
     ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail=f"model '{model_id}' is not registered")
+
+
+def _snapshot_digest(conn, model_id) -> str:
+    """SHA-256 over all stored snapshots of the model, in a fixed order. The audit
+    entry for a run holds this digest instead of one entry per snapshot."""
+    rows = conn.execute(
+        "SELECT metric::text AS metric, target, window_end, value FROM metric_snapshots "
+        "WHERE model_id = %s ORDER BY metric, target, window_end",
+        (model_id,),
+    ).fetchall()
+    h = hashlib.sha256()
+    for r in rows:
+        h.update(
+            f"{r['metric']}|{r['target']}|{r['window_end'].isoformat()}|{r['value']!r}\n".encode()
+        )
+    return h.hexdigest()
 
 
 @router.get("/models")
@@ -79,19 +99,44 @@ def run_metrics(
     baseline: int = Query(runner.DEFAULT_BASELINE, ge=30),
     window: int = Query(runner.DEFAULT_WINDOW, ge=30),
     step: int = Query(runner.DEFAULT_STEP, ge=1),
+    evaluate: bool = Query(True),
     conn=Depends(get_conn),
 ):
-    """Replay the model's stored decisions and replace its metric snapshots."""
+    """Replay the model's stored decisions and replace its metric snapshots, write
+    an audit entry for the run and (by default) evaluate the model's policy rules."""
     _require_model(conn, model_id)
     try:
         written = runner.run_for_model(conn, model_id, baseline, window, step)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     conn.commit()
+
+    audit.append_entry(
+        conn, "metric",
+        {
+            "event": "run",
+            "baseline": baseline,
+            "window": window,
+            "step": step,
+            "snapshots_written": written,
+            "digest": _snapshot_digest(conn, model_id),
+        },
+        model_id=model_id,
+    )
+    conn.commit()
+
+    evaluation = None
+    if evaluate:
+        result = alerting.evaluate_model(conn, model_id)
+        conn.commit()
+        evaluation = {
+            k: result[k] for k in ("rules_evaluated", "alerts_created", "alerts_existing")
+        }
     return {
         "model_id": model_id,
         "snapshots_written": written,
         "baseline": baseline,
         "window": window,
         "step": step,
+        "evaluation": evaluation,
     }

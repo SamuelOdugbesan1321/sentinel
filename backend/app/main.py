@@ -1,18 +1,19 @@
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 
-from . import metrics_api, store
+from . import governance_api, metrics_api, store
 from .db import get_conn
 from .schemas import DecisionRecord, IngestResult, ModelCreate, ModelOut, UploadResult
 from .upload import MAX_UPLOAD_BYTES, UploadError, parse_csv, parse_json
 
 app = FastAPI(
     title="Sentinel API",
-    version="0.4.0",
+    version="0.5.0",
     description="Real-time AI governance and monitoring platform (capstone prototype).",
 )
 
 
 app.include_router(metrics_api.router)
+app.include_router(governance_api.router)
 
 
 @app.get("/health")

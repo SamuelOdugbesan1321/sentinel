@@ -1,4 +1,4 @@
-"""Database side of the policy engine (Status Update 6).
+"""Database side of the policy engine (Status Update 6, recovery added in Update 7).
 
 Rules, alert generation and alert status changes. Every change that matters
 for accountability also appends an entry to the hash-chained audit log.
@@ -7,7 +7,7 @@ Functions here do not commit; the caller (API layer or test) does.
 from psycopg.rows import dict_row
 
 from . import audit
-from .evaluator import build_message, find_alerts
+from .evaluator import build_message, build_recovery_message, find_episodes
 from .rules import PolicyRule
 
 RULE_COLUMNS = (
@@ -150,11 +150,15 @@ def delete_rule(conn, rule_id) -> dict:
 def evaluate_model(conn, model_id: str) -> dict:
     """Check every enabled rule of the model against its stored snapshots.
 
-    New alerts are inserted (one per rule and window; repeats are skipped)
-    and each new alert gets an audit entry holding the evidence: rule values,
-    metric value, window and message.
+    New alerts are inserted (one per rule and window; repeats are skipped) and
+    each new alert gets an audit entry holding the evidence: rule values,
+    metric value, window and message. When an alerting breach has ended (the
+    first window after it that does not breach), the alert gets
+    `recovered_window_end` and a `breach_ended` audit entry, once. The alert
+    status is not changed: recovery is an observation, status is a decision.
     """
     created = []
+    recovered = []
     existing = 0
     with conn.cursor(row_factory=dict_row) as cur:
         _require_model(cur, model_id)
@@ -173,9 +177,10 @@ def evaluate_model(conn, model_id: str) -> dict:
                 (model_id, rule["metric"], rule["target"]),
             )
             points = cur.fetchall()
-            for cand in find_alerts(
+            for episode in find_episodes(
                 points, rule["comparator"], rule["threshold"], rule["persistence"]
             ):
+                cand = episode.alert
                 message = build_message(rule, cand)
                 cur.execute(
                     """
@@ -188,52 +193,98 @@ def evaluate_model(conn, model_id: str) -> dict:
                      rule["severity"], message),
                 )
                 row = cur.fetchone()
-                if row is None:
-                    existing += 1
-                    continue
-                alert_id = row["alert_id"]
-                created.append({
-                    "alert_id": str(alert_id),
-                    "rule_id": str(rule["rule_id"]),
-                    "rule_name": rule["name"],
-                    "severity": rule["severity"],
-                    "window_end": cand.window_end,
-                    "value": cand.value,
-                    "message": message,
-                })
-                audit.append_entry(
-                    conn, "alert",
-                    {
-                        "event": "raised",
+                if row is not None:
+                    alert_id = row["alert_id"]
+                    already_recovered = False
+                    created.append({
                         "alert_id": str(alert_id),
                         "rule_id": str(rule["rule_id"]),
                         "rule_name": rule["name"],
-                        "metric": rule["metric"],
-                        "target": rule["target"],
-                        "comparator": rule["comparator"],
-                        "threshold": rule["threshold"],
-                        "persistence": rule["persistence"],
                         "severity": rule["severity"],
+                        "window_end": cand.window_end,
                         "value": cand.value,
-                        "snapshot_id": str(cand.snapshot_id),
-                        "window_end": cand.window_end.isoformat(),
                         "message": message,
-                    },
-                    model_id=model_id, ref_id=alert_id,
-                )
+                    })
+                    audit.append_entry(
+                        conn, "alert",
+                        {
+                            "event": "raised",
+                            "alert_id": str(alert_id),
+                            "rule_id": str(rule["rule_id"]),
+                            "rule_name": rule["name"],
+                            "metric": rule["metric"],
+                            "target": rule["target"],
+                            "comparator": rule["comparator"],
+                            "threshold": rule["threshold"],
+                            "persistence": rule["persistence"],
+                            "severity": rule["severity"],
+                            "value": cand.value,
+                            "snapshot_id": str(cand.snapshot_id),
+                            "window_end": cand.window_end.isoformat(),
+                            "message": message,
+                        },
+                        model_id=model_id, ref_id=alert_id,
+                    )
+                else:
+                    existing += 1
+                    cur.execute(
+                        "SELECT alert_id, recovered_window_end FROM alerts "
+                        "WHERE rule_id = %s AND window_end = %s",
+                        (rule["rule_id"], cand.window_end),
+                    )
+                    old = cur.fetchone()
+                    alert_id = old["alert_id"]
+                    already_recovered = old["recovered_window_end"] is not None
+
+                rec = episode.recovery
+                if rec is not None and not already_recovered:
+                    cur.execute(
+                        "UPDATE alerts SET recovered_window_end = %s WHERE alert_id = %s",
+                        (rec["window_end"], alert_id),
+                    )
+                    rec_message = build_recovery_message(rule, rec)
+                    recovered.append({
+                        "alert_id": str(alert_id),
+                        "rule_id": str(rule["rule_id"]),
+                        "rule_name": rule["name"],
+                        "window_end": rec["window_end"],
+                        "value": rec["value"],
+                        "message": rec_message,
+                    })
+                    audit.append_entry(
+                        conn, "alert",
+                        {
+                            "event": "breach_ended",
+                            "alert_id": str(alert_id),
+                            "rule_id": str(rule["rule_id"]),
+                            "rule_name": rule["name"],
+                            "metric": rule["metric"],
+                            "target": rule["target"],
+                            "comparator": rule["comparator"],
+                            "threshold": rule["threshold"],
+                            "value": rec["value"],
+                            "snapshot_id": str(rec["snapshot_id"]),
+                            "window_end": rec["window_end"].isoformat(),
+                            "breach_window_end": cand.window_end.isoformat(),
+                            "message": rec_message,
+                        },
+                        model_id=model_id, ref_id=alert_id,
+                    )
     return {
         "model_id": model_id,
         "rules_evaluated": len(rules),
         "alerts_created": len(created),
         "alerts_existing": existing,
+        "alerts_recovered": len(recovered),
         "alerts": created,
+        "recoveries": recovered,
     }
 
 
 def list_alerts(conn, model_id: str, status: str | None = None, limit: int = 100) -> list[dict]:
     sql = (
         "SELECT a.alert_id, a.rule_id, a.snapshot_id, a.model_id, a.window_end, "
-        "a.severity, a.status, a.message, a.raised_at, "
+        "a.recovered_window_end, a.severity, a.status, a.message, a.raised_at, "
         "r.name AS rule_name, r.metric, r.target "
         "FROM alerts a JOIN policy_rules r ON r.rule_id = a.rule_id "
         "WHERE a.model_id = %s"

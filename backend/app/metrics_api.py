@@ -130,7 +130,7 @@ def run_metrics(
         result = alerting.evaluate_model(conn, model_id)
         conn.commit()
         evaluation = {
-            k: result[k] for k in ("rules_evaluated", "alerts_created", "alerts_existing")
+            k: result[k] for k in ("rules_evaluated", "alerts_created", "alerts_existing", "alerts_recovered")
         }
     return {
         "model_id": model_id,

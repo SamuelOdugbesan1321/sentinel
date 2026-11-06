@@ -154,7 +154,7 @@ def test_evaluate_raises_expected_alerts_and_logs_each(conn, model_id):
     # persistence 2 on [.05,.12,.13,.14,.05,.20,.30]: alerts at the 3rd and 7th window
     assert ends == [BASE + timedelta(hours=2), BASE + timedelta(hours=6)]
     for a in result["alerts"]:
-        entries = audit_payloads(conn, a["alert_id"], "alert")
+        entries = [e for e in audit_payloads(conn, a["alert_id"], "alert") if e["event"] == "raised"]
         assert len(entries) == 1
         assert entries[0]["event"] == "raised"
         assert entries[0]["message"] == a["message"]
@@ -177,7 +177,7 @@ def test_evaluate_twice_does_not_duplicate_alerts(conn, model_id):
         "SELECT count(*) AS n FROM audit_log WHERE model_id = %s AND entry_type = 'alert'",
         (model_id,),
     ).fetchone()["n"]
-    assert n == 2
+    assert n == 3  # 2 raised + 1 breach_ended
 
 
 def test_disabled_rules_are_not_evaluated(conn, model_id):
@@ -205,4 +205,4 @@ def test_alert_status_transitions_are_enforced_and_logged(conn, model_id):
     with pytest.raises(ValueError):
         alerting.set_alert_status(conn, alert_id, "open", "officer")
     events = [e["event"] for e in audit_payloads(conn, alert_id, "alert")]
-    assert events == ["raised", "status_changed", "status_changed"]
+    assert events == ["raised", "breach_ended", "status_changed", "status_changed"]

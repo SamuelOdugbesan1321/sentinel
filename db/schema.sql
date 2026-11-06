@@ -87,6 +87,7 @@ CREATE TABLE alerts (
     snapshot_id UUID           NOT NULL,
     model_id    TEXT           NOT NULL REFERENCES model_registry(model_id),
     window_end  TIMESTAMPTZ    NOT NULL,
+    recovered_window_end TIMESTAMPTZ,  -- first non-breaching window after the breach (NULL while it lasts)
     severity    severity_level NOT NULL,
     status      alert_state    NOT NULL DEFAULT 'open',
     message     TEXT           NOT NULL,

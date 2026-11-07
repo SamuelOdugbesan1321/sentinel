@@ -7,6 +7,7 @@ import AlertsView from "./AlertsView.jsx";
 import RulesView from "./RulesView.jsx";
 
 const LABELS = { metrics: "Metrics", alerts: "Alerts", rules: "Rules" };
+const NAV_KEY = "sentinel.navOpen";
 
 export default function App() {
   const [models, setModels] = useState([]);
@@ -15,6 +16,13 @@ export default function App() {
   const [loadError, setLoadError] = useState("");
   const [reviewer, setReviewer] = useState("");
   const [openAlerts, setOpenAlerts] = useState(null);
+  const [navOpen, setNavOpen] = useState(() => {
+    try { return localStorage.getItem(NAV_KEY) !== "0"; } catch { return true; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem(NAV_KEY, navOpen ? "1" : "0"); } catch { /* storage unavailable */ }
+  }, [navOpen]);
 
   const reloadModels = useCallback(async () => {
     const rows = await api("/api/v1/models");
@@ -55,8 +63,19 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#content">Skip to content</a>
-      <div className="app">
+      <div className={navOpen ? "app" : "app nav-collapsed"}>
         <header className="topbar">
+          <button type="button" className="nav-toggle" id="nav-toggle"
+            aria-expanded={navOpen} aria-controls="sidenav"
+            aria-label={navOpen ? "Hide navigation" : "Show navigation"}
+            title={navOpen ? "Hide navigation" : "Show navigation"}
+            onClick={() => setNavOpen((open) => !open)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"
+              fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M9 4v16" />
+            </svg>
+          </button>
           <h1 className="brand">Sentinel<span>model monitoring</span></h1>
           <div className="topbar-fields">
             <label className="hdr-field"><span>Model</span>
@@ -78,7 +97,7 @@ export default function App() {
           </div>
         </header>
 
-        <nav className="sidenav" aria-label="Dashboard sections">
+        <nav className="sidenav" id="sidenav" aria-label="Dashboard sections">
           <Tabs tabs={tabs} active={tab} onChange={setTab} label="Dashboard sections" orientation="vertical" />
         </nav>
 

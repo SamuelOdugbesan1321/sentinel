@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/v1", tags=["governance"])
 
 class RuleIn(BaseModel):
     """Rule fields sent by the client; the model id comes from the URL."""
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1)
     metric: Metric
@@ -32,11 +32,12 @@ class RuleIn(BaseModel):
     severity: Severity
     enabled: bool = True
     created_by: str = Field(min_length=1)
+    rationale: str = Field(min_length=10)
 
 
 class RulePatch(BaseModel):
     """Only these fields may change; metric, target and model are the rule's identity."""
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: Optional[str] = Field(default=None, min_length=1)
     comparator: Optional[Comparator] = None
@@ -44,6 +45,7 @@ class RulePatch(BaseModel):
     persistence: Optional[int] = Field(default=None, ge=1)
     severity: Optional[Severity] = None
     enabled: Optional[bool] = None
+    rationale: Optional[str] = Field(default=None, min_length=10)
 
 
 class AlertStatusIn(BaseModel):

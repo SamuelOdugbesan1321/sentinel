@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -36,6 +37,7 @@ class PolicyRule(BaseModel):
     severity: Severity
     enabled: bool = True
     created_by: str = Field(min_length=1)
+    rationale: Optional[str] = Field(default=None, min_length=10)
 
     @model_validator(mode="after")
     def check_threshold_range(self):

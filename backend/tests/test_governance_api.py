@@ -28,6 +28,7 @@ RULE = {
     "name": "Income drift critical", "metric": "psi", "target": "income",
     "comparator": "gt", "threshold": 0.25, "persistence": 2,
     "severity": "critical", "created_by": "compliance_officer",
+    "rationale": "Income drift above 0.25 for two windows needs human review.",
 }
 
 

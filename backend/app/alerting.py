@@ -12,14 +12,15 @@ from .rules import PolicyRule
 
 RULE_COLUMNS = (
     "rule_id, model_id, name, metric, target, comparator, threshold, persistence, "
-    "severity, enabled, created_by, created_at, updated_at, deleted_at"
+    "severity, enabled, created_by, rationale, created_at, updated_at, deleted_at"
 )
 _RULE_FIELDS = (
     "name", "model_id", "metric", "target", "comparator", "threshold",
-    "persistence", "severity", "enabled", "created_by",
+    "persistence", "severity", "enabled", "created_by", "rationale",
 )
 # metric, target and model_id are the identity of a rule and cannot be changed.
-PATCHABLE = {"name", "comparator", "threshold", "persistence", "severity", "enabled"}
+PATCHABLE = {"name", "comparator", "threshold", "persistence", "severity", "enabled",
+             "rationale"}
 TRANSITIONS = {
     "open": {"acknowledged", "resolved"},
     "acknowledged": {"resolved"},
@@ -63,14 +64,14 @@ def create_rule(conn, rule: PolicyRule) -> dict:
             f"""
             INSERT INTO policy_rules
                 (model_id, name, metric, target, comparator, threshold,
-                 persistence, severity, enabled, created_by)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 persistence, severity, enabled, created_by, rationale)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING {RULE_COLUMNS}
             """,
             (
                 rule.model_id, rule.name, rule.metric.value, rule.target,
                 rule.comparator.value, rule.threshold, rule.persistence,
-                rule.severity.value, rule.enabled, rule.created_by,
+                rule.severity.value, rule.enabled, rule.created_by, rule.rationale,
             ),
         )
         row = cur.fetchone()
@@ -285,7 +286,7 @@ def list_alerts(conn, model_id: str, status: str | None = None, limit: int = 100
     sql = (
         "SELECT a.alert_id, a.rule_id, a.snapshot_id, a.model_id, a.window_end, "
         "a.recovered_window_end, a.severity, a.status, a.message, a.raised_at, "
-        "r.name AS rule_name, r.metric, r.target "
+        "r.name AS rule_name, r.metric, r.target, r.comparator, r.threshold, r.rationale "
         "FROM alerts a JOIN policy_rules r ON r.rule_id = a.rule_id "
         "WHERE a.model_id = %s"
     )

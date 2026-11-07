@@ -96,7 +96,8 @@ def one_run(client, db_url, args, seed):
     must(client.post(f"/api/v1/models/{model_id}/rules", json={
         "name": "load test: x1 PSI above 0", "metric": "psi", "target": "x1",
         "comparator": "gt", "threshold": 0.0, "persistence": 1,
-        "severity": "info", "created_by": "load_test"}))
+        "severity": "info", "created_by": "load_test",
+        "rationale": "Load test rule: breaches in every window so evaluation is timed."}))
     res["eval_s"], body = timed(lambda: must(client.post(f"/api/v1/models/{model_id}/evaluate")))
     res["alerts"] = body["alerts_created"]
     res["eval_repeat_s"], body = timed(lambda: must(client.post(f"/api/v1/models/{model_id}/evaluate")))

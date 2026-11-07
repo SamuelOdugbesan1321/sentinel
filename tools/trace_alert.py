@@ -97,7 +97,8 @@ def main():
                 continue
             rule = alerting.create_rule(conn, PolicyRule(
                 name=name, model_id=m, metric=metric, target=target, comparator="gt",
-                threshold=thr, persistence=pers, severity=sev, created_by=DEMO_USER))
+                threshold=thr, persistence=pers, severity=sev, created_by=DEMO_USER,
+                rationale=f"Demo rule for the trace: {name} (thresholds not calibrated)."))
             print(f"   created: {name}: {metric.upper()} of '{target}' > {thr:g} "
                   f"for {pers} window(s), {sev}  (rule {rule['rule_id']})")
         conn.commit()

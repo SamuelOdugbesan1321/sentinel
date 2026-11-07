@@ -74,6 +74,7 @@ CREATE TABLE policy_rules (
     severity    severity_level   NOT NULL,
     enabled     BOOLEAN          NOT NULL DEFAULT TRUE,
     created_by  TEXT             NOT NULL,
+    rationale   TEXT,
     created_at  TIMESTAMPTZ      NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ      NOT NULL DEFAULT now(),
     deleted_at  TIMESTAMPTZ

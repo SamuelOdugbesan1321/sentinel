@@ -23,7 +23,9 @@ not certify compliance with any regulation (SR 11-7, EU AI Act, or otherwise).
 
 ## Status
 
-Project Status Update 1 in progress: environment setup.
+Project Status Update 7: audit-log tamper tests, repeated load tests, and a dashboard with
+metrics, alerts and policy rules, with accessibility checks. Details and known limits:
+docs/update7-notes.md.
 
 ## Ingestion and PSI proof of concept (Status Update 3)
 
@@ -72,3 +74,58 @@ Not built yet: CSV/JSON upload, audit hash chain, other drift metrics.
 - How the modules connect and what is not connected yet: `docs/integration-notes.md`.
 - Scripts: `tools/run_dpd.py`, `tools/bench_window.py`, `tools/check_ks_vs_scipy.py`,
   `tools/load_fraud.py`.
+
+## Run the whole demo (Status Update 7)
+
+Requirements: Docker Desktop, Python 3.11, Node.js (npm). Use Windows PowerShell from the
+repository root. The datasets are not in the repository: see data/README.md.
+
+1. Database (the schema is applied automatically on a fresh volume):
+
+       docker compose up -d
+
+2. Backend environment and tests (all tests should pass):
+
+       cd backend
+       py -3.11 -m venv .venv
+       .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+       .venv\Scripts\python.exe -m pytest -q
+
+3. Start the API in its own terminal. There is no auto-reload, so restart it after a
+   backend code change:
+
+       cd backend
+       .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+
+4. Load the two stand-in models (second terminal, repository root, API running):
+
+       backend\.venv\Scripts\python.exe tools\load_german_credit.py
+       backend\.venv\Scripts\python.exe tools\load_fraud.py --model-id fraud_creditcard_v1
+
+   The options of the fraud loader are described at the top of tools\load_fraud.py.
+
+5. Compute the rolling metrics (the parameters used in docs/update5-notes.md):
+
+       backend\.venv\Scripts\python.exe tools\run_metrics.py --model-id german_credit_v1 --baseline 300 --window 200 --step 50
+       backend\.venv\Scripts\python.exe tools\run_metrics.py --model-id fraud_creditcard_v1 --baseline 2000 --window 500 --step 100
+
+6. Dashboard (third terminal):
+
+       cd frontend
+       npm install
+       npm run dev
+
+   Open http://localhost:5173. Sections: Metrics, Alerts, Rules. The dashboard has no
+   login: the reviewer name is self-declared and is written to the audit log.
+
+7. Evidence tools for Update 7 (API and database running):
+
+       backend\.venv\Scripts\python.exe tools\trace_alert.py --model-id german_credit_v1
+       backend\.venv\Scripts\python.exe tools\tamper_demo.py
+       backend\.venv\Scripts\python.exe tools\load_test.py --runs 10
+       backend\.venv\Scripts\python.exe tools\contrast_check.py --md docs\contrast-results.md
+       backend\.venv\Scripts\python.exe tools\fraud_psi_diagnostic.py --baseline 300 --md docs\fraud-psi-diagnostics-baseline300.md
+
+   Results: docs/contrast-results.md, docs/accessibility-checklist.md,
+   docs/fraud-psi-diagnostics.md. Scripts that create demo rules or models add new audit
+   entries, and the audit log is append-only.

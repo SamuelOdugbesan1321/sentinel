@@ -22,7 +22,7 @@
 ## Stored results (replayed historical data, stand-in models)
 | Model | Baseline / window / step | Snapshot rows |
 |---|---|---|
-| fraud_creditcard_v1 (10,000 decisions) | 2000 / 500 / 100 | 2,280 (PSI x 30 features, KS x 1, 76 each) |
+| fraud_creditcard_v1 (10,000 decisions) | 2000 / 500 / 100 | 2,280 (PSI x 29 features, KS x 1, 76 each) |
 | german_credit_v1 (1,000 decisions) | 300 / 200 / 50 | 106 (PSI x 7, KS, DPD sex and age_group) |
 
 ## Observation: PSI step change on the fraud sample

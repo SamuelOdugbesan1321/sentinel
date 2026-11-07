@@ -44,7 +44,7 @@ def _snapshot_digest(conn, model_id) -> str:
 def list_models(conn=Depends(get_conn)):
     """Registered models with their decision and metric-snapshot counts."""
     return conn.execute(
-        "SELECT m.model_id, m.display_name, "
+        "SELECT m.model_id, m.display_name, m.model_type, "
         "(SELECT count(*) FROM decision_records d WHERE d.model_id = m.model_id) "
         "AS decisions, "
         "(SELECT count(*) FROM metric_snapshots s WHERE s.model_id = m.model_id) "

@@ -193,3 +193,7 @@ main > .note, main > div > .note { max-width: 100ch; }
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
 .pager-info { flex: 1 1 auto; }
 .pager button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+/* ---- Update 7: form control borders need 3:1 (WCAG 1.4.11) ---- */
+:root { --control-line: #6f7a8e; }
+@media (prefers-color-scheme: dark) { :root { --control-line: #6b768c; } }
+select, input, textarea { border-color: var(--control-line); }

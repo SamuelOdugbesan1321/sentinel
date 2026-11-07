@@ -96,3 +96,95 @@ textarea { font: inherit; padding: 6px 8px; color: var(--text); background: var(
 .hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
 .error { margin: 0; font-size: 0.88rem; color: var(--bad); font-weight: 600; }
 [aria-invalid="true"] { border-color: var(--bad); border-width: 2px; }
+/* ---- Update 7: application shell (header, side navigation, wide metrics layout) ---- */
+:root { --hdr-bg: #161616; --hdr-text: #f4f4f4; --hdr-muted: #c6c6c6; --hdr-line: #8d8d8d;
+  --hdr-field: #262626; --hdr-focus: #78a9ff; --nav-w: 220px; --hdr-h: 56px; }
+.app { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  grid-template-rows: var(--hdr-h) 1fr; min-height: 100vh; }
+.topbar { grid-column: 1 / -1; position: sticky; top: 0; z-index: 5; height: var(--hdr-h);
+  display: flex; align-items: center; gap: 24px; padding: 0 16px;
+  background: var(--hdr-bg); color: var(--hdr-text); border-bottom: 1px solid #393939; }
+.brand { margin: 0; font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
+.brand span { font-weight: 400; color: var(--hdr-muted); margin-left: 8px; font-size: 0.9rem; }
+.topbar-fields { display: flex; gap: 16px; align-items: center; margin-left: auto; min-width: 0; }
+.hdr-field { flex-direction: row; align-items: center; gap: 8px; color: var(--hdr-muted); font-size: 0.85rem; }
+.hdr-field select, .hdr-field input { background: var(--hdr-field); color: var(--hdr-text);
+  border: 1px solid var(--hdr-line); padding: 5px 8px; }
+.hdr-field select { max-width: 340px; }
+.hdr-field input { width: 180px; }
+.topbar :focus-visible { outline-color: var(--hdr-focus); }
+.sidenav { position: sticky; top: var(--hdr-h); align-self: start; height: calc(100vh - var(--hdr-h));
+  background: var(--panel); border-right: 1px solid var(--line); padding-top: 8px; }
+.tabs.vertical { flex-direction: column; border-bottom: 0; margin-top: 0; gap: 0; }
+.tabs.vertical .tab { display: flex; justify-content: space-between; gap: 8px; width: 100%;
+  text-align: left; padding: 12px 16px; margin: 0; border-bottom: 0; border-left: 4px solid transparent; }
+.tabs.vertical .tab[aria-selected="true"] { border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tab-extra { font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+main { max-width: 1280px; margin: 0; padding: 16px 24px 48px; }
+.metrics-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px; align-items: start; margin-top: 16px; }
+.metrics-grid > .panel { margin-top: 0; }
+.metrics-grid > section:first-child .scroll { max-height: calc(100vh - 340px); min-height: 240px; overflow: auto; }
+.metrics-grid th, .metrics-grid td { padding: 5px 8px; }
+.metrics-grid thead th { position: sticky; top: 0; background: var(--panel); }
+.metrics-grid > section:last-child { position: sticky; top: calc(var(--hdr-h) + 16px); }
+@media (max-width: 1100px) {
+  .metrics-grid { grid-template-columns: 1fr; }
+  .metrics-grid > section:last-child { position: static; }
+  .metrics-grid > section:first-child .scroll { max-height: 420px; }
+}
+@media (max-width: 800px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+  .topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+  .topbar-fields { margin-left: 0; flex-wrap: wrap; width: 100%; }
+  .hdr-field { flex: 1 1 220px; }
+  .hdr-field select, .hdr-field input { width: 100%; max-width: none; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding-top: 0; }
+  .tabs.vertical { flex-direction: row; }
+  .tabs.vertical .tab { justify-content: center; border-left: 0; border-bottom: 4px solid transparent; }
+  .tabs.vertical .tab[aria-selected="true"] { border-left-color: transparent; border-bottom-color: var(--accent); }
+  main { padding: 12px; }
+}
+/* ---- Update 7: fluid layout (overrides the fixed widths above) ---- */
+:root { --nav-w: clamp(170px, 13vw, 240px); }
+main { max-width: none; }
+main > .note, main > div > .note { max-width: 100ch; }
+.metrics-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 760px), 1fr)); }
+.metrics-grid > section:first-child .scroll { max-height: min(75vh, 720px); min-height: 240px; }
+.metrics-grid > section:last-child { top: calc(var(--hdr-h) + 12px); }
+.topbar-fields { flex: 1; justify-content: flex-end; }
+.hdr-field select { width: clamp(200px, 26vw, 440px); max-width: none; }
+.hdr-field input { width: clamp(130px, 13vw, 220px); }
+.alert-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); align-items: start; }
+@media (max-width: 1100px) {
+  .brand span { display: none; }
+  .hdr-field > span { max-width: 9ch; line-height: 1.1; }
+}
+@media (max-width: 800px) {
+  .topbar-fields { justify-content: flex-start; }
+  .hdr-field select, .hdr-field input { width: 100%; }
+}
+/* ---- Update 7: metrics layout, final (overrides the blocks above) ---- */
+:root { color-scheme: light dark; }
+.metrics-grid { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.metrics-grid > section:first-child .scroll { max-height: none; min-height: 0; }
+.metrics-grid > section:last-child { position: static; }
+@media (min-width: 1700px) {
+  .metrics-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .metrics-grid > section:first-child .scroll { max-height: calc(100vh - var(--hdr-h) - 200px); min-height: 280px; }
+  .metrics-grid > section:last-child { position: sticky; top: calc(var(--hdr-h) + 12px); }
+}
+/* ---- Update 7: two-column metrics from 1400px (laptop at 100%) ---- */
+@media (min-width: 1400px) and (max-width: 1699.98px) {
+  .metrics-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .metrics-grid > section:first-child .scroll { max-height: calc(100vh - var(--hdr-h) - 200px); min-height: 280px; }
+  .metrics-grid > section:last-child { position: sticky; top: calc(var(--hdr-h) + 12px); }
+}
+/* ---- Update 7: two-column metrics for 1200-1399px (laptop at 150% scaling) ---- */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .metrics-grid { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 12px; }
+  .metrics-grid > section:first-child .scroll { max-height: calc(100vh - var(--hdr-h) - 160px); min-height: 280px; }
+  .metrics-grid > section:last-child { position: sticky; top: calc(var(--hdr-h) + 12px); }
+  .metrics-grid th, .metrics-grid td { padding-left: 8px; padding-right: 8px; }
+}

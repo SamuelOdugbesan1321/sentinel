@@ -1,14 +1,18 @@
 import { useRef } from "react";
 
-// Tabs following the WAI-ARIA tabs pattern: arrow keys, Home and End move between
-// tabs; only the selected tab is in the Tab order.
-export function Tabs({ tabs, active, onChange, label }) {
+// Tabs following the WAI-ARIA tabs pattern. Horizontal: Left/Right arrows. Vertical
+// (the side navigation): Up/Down arrows. Home and End work in both. Only the selected
+// tab is in the Tab order. A tab may carry a short text note (`extra`, e.g. "4 open").
+export function Tabs({ tabs, active, onChange, label, orientation = "horizontal" }) {
   const refs = useRef({});
+  const vertical = orientation === "vertical";
+  const prevKey = vertical ? "ArrowUp" : "ArrowLeft";
+  const nextKey = vertical ? "ArrowDown" : "ArrowRight";
   const onKeyDown = (event) => {
     const i = tabs.findIndex((t) => t.id === active);
     let next = null;
-    if (event.key === "ArrowRight") next = (i + 1) % tabs.length;
-    else if (event.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+    if (event.key === nextKey) next = (i + 1) % tabs.length;
+    else if (event.key === prevKey) next = (i - 1 + tabs.length) % tabs.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = tabs.length - 1;
     if (next === null) return;
@@ -17,7 +21,8 @@ export function Tabs({ tabs, active, onChange, label }) {
     refs.current[tabs[next].id]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className="tabs" onKeyDown={onKeyDown}>
+    <div role="tablist" aria-label={label} aria-orientation={orientation}
+      className={vertical ? "tabs vertical" : "tabs"} onKeyDown={onKeyDown}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -31,7 +36,8 @@ export function Tabs({ tabs, active, onChange, label }) {
           className="tab"
           onClick={() => onChange(t.id)}
         >
-          {t.label}
+          <span>{t.label}</span>
+          {t.extra ? <span className="tab-extra"> {t.extra}</span> : null}
         </button>
       ))}
     </div>

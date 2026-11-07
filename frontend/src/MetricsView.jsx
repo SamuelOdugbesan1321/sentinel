@@ -143,6 +143,7 @@ export default function MetricsView({ modelId, reloadModels }) {
         <p role="status" className="status">{message}</p>
       </section>
 
+      <div className="metrics-grid">
       <section aria-labelledby="summary-h" className="panel">
         <h2 id="summary-h">Latest values</h2>
         <p>
@@ -214,6 +215,8 @@ export default function MetricsView({ modelId, reloadModels }) {
           <p>Select a metric above to see its trend.</p>
         )}
       </section>
+
+      </div>
 
       <p className="note">
         Metrics are computed on count-based rolling windows. Small windows inflate PSI, so

@@ -6,11 +6,7 @@ import MetricsView from "./MetricsView.jsx";
 import AlertsView from "./AlertsView.jsx";
 import RulesView from "./RulesView.jsx";
 
-const TABS = [
-  { id: "metrics", label: "Metrics" },
-  { id: "alerts", label: "Alerts" },
-  { id: "rules", label: "Rules" },
-];
+const LABELS = { metrics: "Metrics", alerts: "Alerts", rules: "Rules" };
 
 export default function App() {
   const [models, setModels] = useState([]);
@@ -18,6 +14,7 @@ export default function App() {
   const [tab, setTab] = useState("metrics");
   const [loadError, setLoadError] = useState("");
   const [reviewer, setReviewer] = useState("");
+  const [openAlerts, setOpenAlerts] = useState(null);
 
   const reloadModels = useCallback(async () => {
     const rows = await api("/api/v1/models");
@@ -35,49 +32,72 @@ export default function App() {
   }, [reloadModels]);
 
   useEffect(() => {
-    document.title = `Sentinel: ${TABS.find((t) => t.id === tab).label}`;
+    document.title = `Sentinel: ${LABELS[tab]}`;
   }, [tab]);
+
+  // The number of open alerts is shown next to "Alerts" as text; it is refreshed
+  // when the model or the section changes.
+  useEffect(() => {
+    if (!modelId) { setOpenAlerts(null); return undefined; }
+    let cancelled = false;
+    api(`/api/v1/models/${modelId}/alerts?status=open`)
+      .then((rows) => { if (!cancelled) setOpenAlerts(rows.length); })
+      .catch(() => { if (!cancelled) setOpenAlerts(null); });
+    return () => { cancelled = true; };
+  }, [modelId, tab]);
+
+  const tabs = [
+    { id: "metrics", label: LABELS.metrics },
+    { id: "alerts", label: LABELS.alerts, extra: openAlerts ? `${openAlerts} open` : "" },
+    { id: "rules", label: LABELS.rules },
+  ];
 
   return (
     <>
       <a className="skip" href="#content">Skip to content</a>
-      <main id="content" tabIndex={-1}>
-        <header>
-          <h1>Sentinel: model monitoring dashboard</h1>
+      <div className="app">
+        <header className="topbar">
+          <h1 className="brand">Sentinel<span>model monitoring</span></h1>
+          <div className="topbar-fields">
+            <label className="hdr-field"><span>Model</span>
+              <select value={modelId} onChange={(e) => setModelId(e.target.value)}>
+                {models.map((m) => (
+                  <option key={m.model_id} value={m.model_id}>
+                    {m.model_id} ({m.decisions} decisions, {m.snapshots} snapshots)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="hdr-field"><span>Your name (unverified)</span>
+              <input id="reviewer" type="text" autoComplete="name" value={reviewer}
+                aria-describedby="reviewer-help" onChange={(e) => setReviewer(e.target.value)} />
+            </label>
+            <span id="reviewer-help" className="sr">
+              Self-declared. Written to the audit log when you change an alert or a rule. It is not verified.
+            </span>
+          </div>
+        </header>
+
+        <nav className="sidenav" aria-label="Dashboard sections">
+          <Tabs tabs={tabs} active={tab} onChange={setTab} label="Dashboard sections" orientation="vertical" />
+        </nav>
+
+        <main id="content" tabIndex={-1}>
+          {loadError && <p role="alert" className="error"><span aria-hidden="true">▲ </span>{loadError}</p>}
           <p className="note">
             Prototype view of stored drift (PSI, KS) and fairness (demographic parity difference)
             metrics. Values come from stand-in models on public datasets; the guide levels are
             reading aids. A high value or an alert is a signal for human review, not a conclusion.
           </p>
-        </header>
-
-        <section aria-labelledby="model-h" className="panel">
-          <h2 id="model-h">Model</h2>
-          <label>Monitored model
-            <select value={modelId} onChange={(e) => setModelId(e.target.value)}>
-              {models.map((m) => (
-                <option key={m.model_id} value={m.model_id}>
-                  {m.model_id} ({m.decisions} decisions, {m.snapshots} snapshots)
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>Your name (written to the audit log when you change an alert; self-declared, not verified)
-            <input id="reviewer" type="text" autoComplete="name" value={reviewer}
-              onChange={(e) => setReviewer(e.target.value)} />
-          </label>
-          {loadError && <p role="alert" className="status">{loadError}</p>}
-        </section>
-
-        <Tabs tabs={TABS} active={tab} onChange={setTab} label="Dashboard sections" />
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-          {tab === "metrics" && <MetricsView modelId={modelId} reloadModels={reloadModels} />}
-          {tab === "alerts" && <AlertsView modelId={modelId} reviewer={reviewer} />}
-          {tab === "rules" && (
-            <RulesView modelId={modelId} model={models.find((m) => m.model_id === modelId)} reviewer={reviewer} />
-          )}
-        </div>
-      </main>
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+            {tab === "metrics" && <MetricsView modelId={modelId} reloadModels={reloadModels} />}
+            {tab === "alerts" && <AlertsView modelId={modelId} reviewer={reviewer} />}
+            {tab === "rules" && (
+              <RulesView modelId={modelId} model={models.find((m) => m.model_id === modelId)} reviewer={reviewer} />
+            )}
+          </div>
+        </main>
+      </div>
     </>
   );
 }

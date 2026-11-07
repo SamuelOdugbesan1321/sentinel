@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Tabs following the WAI-ARIA tabs pattern. Horizontal: Left/Right arrows. Vertical
 // (the side navigation): Up/Down arrows. Home and End work in both. Only the selected
@@ -64,4 +64,39 @@ export function SeverityBadge({ severity }) {
 export function AlertStatusBadge({ status }) {
   const s = ALERT_STATUS[status] || { label: status, mark: "?", cls: "none" };
   return <span className={`badge ${s.cls}`}><span aria-hidden="true">{s.mark}</span> {s.label}</span>;
+}
+// Paging for long lists. Pages reset to 1 when `resetKey` or the page size changes.
+export function usePaged(items, initialSize, resetKey) {
+  const [size, setSize] = useState(initialSize);
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [resetKey, size]);
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const current = Math.min(page, pages);
+  const start = (current - 1) * size;
+  return { rows: items.slice(start, start + size), page: current, pages, size, setPage, setSize, total: items.length, start };
+}
+
+// Previous/Next stay focusable at the ends (aria-disabled, not disabled) so keyboard
+// focus is never dropped; the status text is announced when the page changes.
+export function Pager({ paged, label }) {
+  const { page, pages, size, setPage, setSize, total, start, rows } = paged;
+  if (total <= 10) return null;
+  const first = total === 0 ? 0 : start + 1;
+  const last = start + rows.length;
+  return (
+    <nav className="pager" aria-label={`${label} pages`}>
+      <span className="pager-info" role="status">
+        Showing {first}-{last} of {total} (page {page} of {pages})
+      </span>
+      <label className="inline">Rows per page
+        <select value={size} onChange={(e) => setSize(Number(e.target.value))}>
+          {[10, 15, 25, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </label>
+      <button type="button" aria-disabled={page <= 1}
+        onClick={() => { if (page > 1) setPage(page - 1); }}>Previous</button>
+      <button type="button" aria-disabled={page >= pages}
+        onClick={() => { if (page < pages) setPage(page + 1); }}>Next</button>
+    </nav>
+  );
 }

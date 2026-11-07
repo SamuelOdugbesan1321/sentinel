@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, fmt, fmtTime } from "./api.js";
+import { Pager, usePaged } from "./components.jsx";
 
 // Conventional PSI guide levels (stable / moderate / significant). They are shown as
 // reading aids only: nothing here raises an alert, and each model's real thresholds
@@ -125,6 +126,9 @@ export default function MetricsView({ modelId, reloadModels }) {
     () => targets.filter((t) => filter === "all" || t.metric === filter),
     [targets, filter]
   );
+  const summaryPaged = usePaged(shown, 15, `${modelId}|${filter}`);
+  const trendPaged = usePaged(series ? series.points : [], 10,
+    `${modelId}|${selected ? selected.metric + selected.target : ""}`);
   const attention = targets.filter((t) => t.metric === "psi" && t.latest >= PSI_SIGNIFICANT).length;
 
   return (
@@ -166,7 +170,7 @@ export default function MetricsView({ modelId, reloadModels }) {
               <tr><th>Metric</th><th>Target</th><th>Latest</th><th>Highest</th><th>Snapshots</th><th>Reading</th><th>Plot</th></tr>
             </thead>
             <tbody>
-              {shown.map((t) => {
+              {summaryPaged.rows.map((t) => {
                 const isSel = selected && selected.metric === t.metric && selected.target === t.target;
                 return (
                   <tr key={t.metric + t.target} className={isSel ? "sel" : ""}>
@@ -186,6 +190,7 @@ export default function MetricsView({ modelId, reloadModels }) {
             </tbody>
           </table>
         </div>
+        <Pager paged={summaryPaged} label="Latest values" />
       </section>
 
       <section aria-labelledby="trend-h" className="panel">
@@ -199,7 +204,7 @@ export default function MetricsView({ modelId, reloadModels }) {
                 <table>
                   <thead><tr><th>Window end</th><th>Window size</th><th>Value</th>{series.metric === "ks" && <th>p-value</th>}</tr></thead>
                   <tbody>
-                    {series.points.map((p) => (
+                    {trendPaged.rows.map((p) => (
                       <tr key={p.window_end}>
                         <td>{fmtTime(p.window_end)}</td><td className="num">{p.window_size}</td>
                         <td className="num">{fmt(p.value, 4)}</td>
@@ -209,6 +214,7 @@ export default function MetricsView({ modelId, reloadModels }) {
                   </tbody>
                 </table>
               </div>
+              <Pager paged={trendPaged} label="Trend values" />
             </details>
           </>
         ) : (

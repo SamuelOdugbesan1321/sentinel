@@ -188,3 +188,8 @@ main > .note, main > div > .note { max-width: 100ch; }
   .metrics-grid > section:last-child { position: sticky; top: calc(var(--hdr-h) + 12px); }
   .metrics-grid th, .metrics-grid td { padding-left: 8px; padding-right: 8px; }
 }
+/* ---- Update 7: paging ---- */
+.metrics-grid > section:first-child .scroll { max-height: none; min-height: 0; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+.pager-info { flex: 1 1 auto; }
+.pager button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }

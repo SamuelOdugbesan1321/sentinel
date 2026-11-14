@@ -100,8 +100,8 @@ list of available series with GET /api/v1/models/{id}/metrics/targets.
 
 ## 5. Choose the window size before you choose thresholds
 
-Metric values on unchanged data are not zero, and the noise falls roughly as one over
-the window size. A threshold therefore means something different at each window size.
+Metric values on unchanged data are not zero. The PSI noise falls roughly in proportion to one over
+the window size; the DPD noise falls more slowly (mean peak 0.167, 0.131 and 0.097 at 100, 200 and 400 rows). A threshold therefore means something different at each window size.
 The evaluation (docs/evaluation/sensitivity/results.md) used baseline 300, 10 bins and
 windows of 100, 200 and 400 rows:
 
@@ -110,7 +110,7 @@ windows of 100, 200 and 400 rows:
 | PSI 0.25 | Recommended alert level from 200 rows per window |
 | PSI 0.10 | Watch level only: inside the noise floor below about 400 rows, and still a false alert in about 11 to 15% of no-drift runs at 400 rows over about 19 windows |
 | DPD | Use 0.20; 0.10 lies inside the noise floor at small windows |
-| Small groups | A group below 30 rows makes DPD undefined for that window (for age_group in 41% of 200-row windows) |
+| Small groups | A group below 30 rows makes DPD undefined for that window (at window 100, DPD of sex was defined in 21.9 of 25 windows per trial on average) |
 | Window size | A larger window lowers false alerts and delays detection; choose it knowingly |
 
 The dashboard does not yet show a small-window warning. To find the noise floor of your

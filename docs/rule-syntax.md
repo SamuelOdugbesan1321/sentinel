@@ -17,6 +17,7 @@ It is stored in the `policy_rules` table and checked against `metric_snapshots`.
 | severity | info, warning, critical | Importance of the alert |
 | enabled | boolean | Defaults to true |
 | created_by | text | User who created the rule |
+| rationale | text | Required. Why this threshold was chosen for this model and window size |
 
 ## Semantics
 
@@ -31,16 +32,19 @@ Drift: warn when the PSI of `age` is above 0.10 for 2 windows in a row.
 
     {"name": "Age drift warning", "model_id": "german_credit_v1", "metric": "psi",
      "target": "age", "comparator": "gt", "threshold": 0.10, "persistence": 2,
-     "severity": "warning", "created_by": "compliance_officer"}
+     "severity": "warning", "created_by": "compliance_officer",
+     "rationale": "Example: state why this threshold fits this model and window size"}
 
 Drift: critical when PSI of `credit_amount` is above 0.25 in a single window.
 
     {"name": "Credit amount drift critical", "model_id": "german_credit_v1", "metric": "psi",
      "target": "credit_amount", "comparator": "gt", "threshold": 0.25, "persistence": 1,
-     "severity": "critical", "created_by": "compliance_officer"}
+     "severity": "critical", "created_by": "compliance_officer",
+     "rationale": "Example: state why this threshold fits this model and window size"}
 
 Fairness: critical when demographic parity difference for `sex` is above 0.10 for 3 windows.
 
     {"name": "Sex parity critical", "model_id": "german_credit_v1", "metric": "dpd",
      "target": "sex", "comparator": "gt", "threshold": 0.10, "persistence": 3,
-     "severity": "critical", "created_by": "compliance_officer"}
+     "severity": "critical", "created_by": "compliance_officer",
+     "rationale": "Example: state why this threshold fits this model and window size"}

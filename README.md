@@ -23,6 +23,10 @@ not certify compliance with any regulation (SR 11-7, EU AI Act, or otherwise).
 
 ## Status
 
+Update 9 (current): technical and user documentation and the analysis of the evaluation results. See docs/update9-notes.md, docs/architecture.md, docs/api-reference.md, docs/user-guide-compliance-officer.md, docs/user-guide-data-scientist.md, docs/requirements.md and docs/results-analysis.md.
+
+Earlier status:
+
 Project Status Update 7: audit-log tamper tests, repeated load tests, and a dashboard with
 metrics, alerts and policy rules, with accessibility checks. Details and known limits:
 docs/update7-notes.md.

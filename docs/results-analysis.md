@@ -107,7 +107,6 @@ detected less often, which is an artefact of the alert policy and not of the met
 | Evaluation scoring counted masked runs as misses | Fixed in Update 8; both counts are reported |
 | docs/rule-syntax.md omitted the required rationale field | Fixed in Update 9 |
 | Earlier status reports named the PSI window requirement FR-10; in Report 1, FR-10 is equalized odds | Corrected in docs/requirements.md; PSI and window requirements are FR-06, FR-08 and SC-1 |
-| An unsourced figure (undefined DPD windows for age_group) in the draft requirements and guide | Removed; replaced by the measured count for sex |
 | A statement that noise falls as one over the window size held for PSI but not for DPD | Corrected in the data-scientist guide |
 | The dashboard shows no warning for small windows | Not implemented; manual guidance in docs/user-guide-data-scientist.md |
 | The cause of the PSI jump in the fraud model is unexplained | Open (docs/fraud-psi-diagnostics.md) |
@@ -117,6 +116,7 @@ detected less often, which is an artefact of the alert policy and not of the met
 - One model and one data set (German Credit, 1,000 rows). Trials resample the same rows,
   so seeds are not independent samples of a population.
 - Fraud is not formally evaluated.
+- DPD of age_group is undefined in 41% of random 200-row windows (122 of 300, docs/fairlearn-validation.md) because one group has fewer than 30 rows, so fairness on small groups needs larger windows.
 - Baseline size (300 rows) and number of bins (10) were not varied.
 - With a step of 50 rows consecutive windows overlap strongly, so persistence of two or
   three windows is weaker evidence than two or three independent windows.

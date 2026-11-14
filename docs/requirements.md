@@ -47,7 +47,7 @@ Revised requirement:
 1. The default DPD alert threshold is 0.20. 0.10 lies inside the noise floor at
    small windows.
 2. A group with fewer than 30 rows in a window makes DPD undefined for that window
-   (MIN_GROUP_SIZE = 30). In the sensitivity run, DPD of sex was defined in 21.9 of 25 windows per trial on average at window 100, and in every window at 200 and 400.
+   (MIN_GROUP_SIZE = 30). For age_group, 122 of 300 random 200-row windows (41%) were skipped for this reason (docs/fairlearn-validation.md). In the sensitivity run, DPD of sex was defined in 21.9 of 25 windows per trial on average at window 100, and in every window at 200 and 400.
    Undefined windows are recorded, not silently skipped.
 
 ## Revision R-3 (refines SC-1)

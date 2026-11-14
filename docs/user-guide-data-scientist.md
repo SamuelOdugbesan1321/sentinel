@@ -110,7 +110,7 @@ windows of 100, 200 and 400 rows:
 | PSI 0.25 | Recommended alert level from 200 rows per window |
 | PSI 0.10 | Watch level only: inside the noise floor below about 400 rows, and still a false alert in about 11 to 15% of no-drift runs at 400 rows over about 19 windows |
 | DPD | Use 0.20; 0.10 lies inside the noise floor at small windows |
-| Small groups | A group below 30 rows makes DPD undefined for that window (at window 100, DPD of sex was defined in 21.9 of 25 windows per trial on average) |
+| Small groups | A group below 30 rows makes DPD undefined for that window (age_group: 122 of 300 random 200-row windows, 41%, in docs/fairlearn-validation.md; sex at window 100: defined in 21.9 of 25 windows per trial on average) |
 | Window size | A larger window lowers false alerts and delays detection; choose it knowingly |
 
 The dashboard does not yet show a small-window warning. To find the noise floor of your

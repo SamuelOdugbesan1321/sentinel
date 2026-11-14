@@ -29,7 +29,7 @@ configuration guide).
 
 See docs/results-analysis.md section 7. Corrected in this update: the missing rationale in
 docs/rule-syntax.md, the FR-10 label for the PSI window requirement (FR-10 is equalized
-odds in Report 1), an unsourced figure and a noise statement that held for PSI only.
+odds in Report 1) and a noise statement that held for PSI only.
 
 ## Tests
 

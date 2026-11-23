@@ -117,7 +117,7 @@ detected less often, which is an artefact of the alert policy and not of the met
   so seeds are not independent samples of a population.
 - Fraud is not formally evaluated.
 - DPD of age_group is undefined in 41% of random 200-row windows (122 of 300, docs/fairlearn-validation.md) because one group has fewer than 30 rows, so fairness on small groups needs larger windows.
-- Baseline size (300 rows) and number of bins (10) were not varied.
+- The number of bins (10) was not varied; the baseline size was varied at one window size only (section 10).
 - With a step of 50 rows consecutive windows overlap strongly, so persistence of two or
   three windows is weaker evidence than two or three independent windows.
 - Injected shifts are synthetic: a mean shift of one feature and flips of outcomes for one
@@ -133,3 +133,48 @@ detected less often, which is an artefact of the alert policy and not of the met
    (PSI > 0.10) did not meet its false-positive limit at any tested window size (11% to 15% of null runs had a false alert at 400 rows).
 3. A disparity of 0.10 cannot be detected with 5% or fewer false-alert runs at the tested
    window sizes; the smallest disparity detected under both limits was about 0.27.
+
+## 10. Update 10 addition: baseline size
+
+The experiment was repeated with baselines of 100, 200, 300 and 500 rows at a fixed window
+of 200 rows (docs/evaluation/baseline/results.md, 100 seeds, 1,600 rows per trial, step 50).
+The run with a baseline of 300 rows reproduces the window-200 column of the window-size run
+exactly, so the experiment is deterministic.
+
+| rule (null runs with a false alert) | baseline 100 | baseline 200 | baseline 300 | baseline 500 |
+|---|---|---|---|---|
+| PSI of age > 0.10, 2 windows | 97% | 80% | 75% | 46% |
+| PSI of age > 0.25, 2 windows | 22% | 1% | 0% | 0% |
+| PSI of credit_amount > 0.10, 2 windows | 94% | 89% | 78% | 46% |
+| PSI of credit_amount > 0.25, 2 windows | 18% | 0% | 0% | 0% |
+| DPD of sex > 0.10, 3 windows | 62% | 59% | 56% | 52% |
+| DPD of sex > 0.20, 3 windows | 0% | 0% | 0% | 0% |
+
+| metric | mean noise peak | baseline 100 | baseline 200 | baseline 300 | baseline 500 |
+|---|---|---|---|---|---|
+| PSI age | mean | 0.200 | 0.139 | 0.127 | 0.110 |
+| PSI credit_amount | mean | 0.190 | 0.140 | 0.121 | 0.103 |
+| DPD sex | mean | 0.131 | 0.131 | 0.131 | 0.131 |
+
+Findings:
+
+1. **The baseline is a second source of PSI noise.** The PSI compares two samples, and the
+   estimate from the baseline sample is noisy when the baseline is short. The DPD has no
+   baseline, so its noise does not change.
+2. **PSI 0.25 needs a baseline of at least 200 rows at window 200.** SC-1 is met for PSI >
+   0.25 with a baseline of 200, 300 and 500 rows and not met with 100 rows (22% and 18% of
+   null runs with a false alert).
+3. **A larger baseline does not rescue PSI 0.10.** At a baseline of 500 rows 46% of null runs
+   still raised a false alert. A baseline of 300 rows with a window of 400 rows and a baseline
+   of 500 rows with a window of 200 rows both give 19 windows per run; the first gives 15%
+   and 11% of null runs with a false alert, the second 46% and 46%. In the tested range the
+   window is the stronger lever.
+4. **The DPD false-alert rate fell from 62% to 52% although its noise did not change.** A
+   larger baseline leaves fewer windows in a stream of fixed length (27, 25, 23 and 19), so
+   there are fewer chances for a false alert. The rate per run depends on the number of
+   windows, as in section 3.
+5. **Detection delay does not depend on the baseline** (149 to 199 rows for PSI > 0.25).
+   Detection that counts only new alerts rises with the baseline for PSI > 0.10 (44% to 97%)
+   because fewer earlier false alerts hide the real detection (finding 4 of section 5).
+
+Limit: the baseline was varied at one window size and with one data set.

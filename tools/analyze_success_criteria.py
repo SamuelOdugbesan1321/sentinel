@@ -1,4 +1,4 @@
-﻿"""Evaluate success criteria SC-1 and SC-2 from the raw trial files.
+"""Evaluate success criteria SC-1 and SC-2 from the raw trial files.
 
 Usage (repo root):  backend\.venv\Scripts\python.exe tools\analyze_success_criteria.py
 Reads docs/evaluation/raw_trials.csv and docs/evaluation/sensitivity/raw_trials.csv and
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = [
     ("Update 8 evaluation (window 200, step 50)", ROOT / "docs" / "evaluation" / "raw_trials.csv", 200),
     ("Update 9 sensitivity (step 50)", ROOT / "docs" / "evaluation" / "sensitivity" / "raw_trials.csv", None),
+    ("Update 10 baseline sensitivity (window 200, step 50)", ROOT / "docs" / "evaluation" / "baseline" / "raw_trials.csv", 200),
 ]
 
 
@@ -55,7 +56,7 @@ def load(path, default_window):
     with open(path, newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             window = int(r.get("window") or default_window)
-            key = (r["experiment"], r["target"], float(r["threshold"]), int(r["persistence"]), window)
+            key = (r["experiment"], r["target"], float(r["threshold"]), int(r["persistence"]), window, int(r.get("baseline") or 300))
             data[key][float(r["magnitude"])].append(r)
     return data
 
@@ -72,7 +73,7 @@ for label, path, default_window in SOURCES:
             "| rule | window | no-drift runs | false-alert runs [95% CI] | recall within 2 windows, per magnitude (0.5 SD and above) | verdict |",
             "|---|---|---|---|---|---|"]
     for key in sorted(k for k in data if k[0] == "drift"):
-        _, target, thr, pers, window = key
+        _, target, thr, pers, window, base = key
         mags = data[key]
         null = mags.get(0.0, [])
         n0 = len(null)
@@ -86,14 +87,14 @@ for label, path, default_window in SOURCES:
             per.append(f"{m:g}: {pct(rec)}")
             ok_recall = ok_recall and rec >= 0.9
         verdict = "met" if (n0 >= 30 and fpr <= 0.05 and ok_recall) else "not met"
-        out.append(f"| PSI of {target} > {thr:g}, {pers} windows | {window} | {n0} | {pct(fpr)} [{pct(lo)}, {pct(hi)}] | {'; '.join(per)} | {verdict} |")
+        out.append(f"| PSI of {target} > {thr:g}, {pers} windows | {window} (baseline {base}) | {n0} | {pct(fpr)} [{pct(lo)}, {pct(hi)}] | {'; '.join(per)} | {verdict} |")
     out.append("")
 
     out += ["### SC-2: subgroup disparity of at least 0.10", "",
             "| rule | window | no-bias runs | false-alert runs [95% CI] | recall per flip magnitude (realized DPD in brackets) | verdict at 0.10 |",
             "|---|---|---|---|---|---|"]
     for key in sorted(k for k in data if k[0] == "bias"):
-        _, target, thr, pers, window = key
+        _, target, thr, pers, window, base = key
         mags = data[key]
         null = mags.get(0.0, [])
         n0 = len(null)
@@ -112,7 +113,7 @@ for label, path, default_window in SOURCES:
                 rec_at_min = rec
         smallest = min((x for x in mags if x > 0.0), default=None)
         verdict = "met" if (n0 >= 30 and fpr <= 0.05 and rec_at_min is not None and rec_at_min >= 0.9) else "not met"
-        out.append(f"| DPD of {target} > {thr:g}, {pers} windows | {window} | {n0} | {pct(fpr)} [{pct(lo)}, {pct(hi)}] | {'; '.join(per)} | {verdict} (smallest magnitude {smallest:g}) |")
+        out.append(f"| DPD of {target} > {thr:g}, {pers} windows | {window} (baseline {base}) | {n0} | {pct(fpr)} [{pct(lo)}, {pct(hi)}] | {'; '.join(per)} | {verdict} (smallest magnitude {smallest:g}) |")
     out.append("")
 
 text = "\n".join(out) + "\n"

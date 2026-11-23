@@ -112,6 +112,7 @@ windows of 100, 200 and 400 rows:
 | DPD | Use 0.20; 0.10 lies inside the noise floor at small windows |
 | Small groups | A group below 30 rows makes DPD undefined for that window (age_group: 122 of 300 random 200-row windows, 41%, in docs/fairlearn-validation.md; sex at window 100: defined in 21.9 of 25 windows per trial on average) |
 | Window size | A larger window lowers false alerts and delays detection; choose it knowingly |
+| Baseline | At window 200, PSI 0.25 needs a baseline of at least 200 rows (false alerts in 22% and 18% of null runs at 100 rows, 1% and 0% at 200 rows). A larger baseline lowers the PSI noise but does not make PSI 0.10 usable (46% at 500 rows); the window is the stronger lever |
 
 The dashboard does not yet show a small-window warning. To find the noise floor of your
 own model, run the metrics over a period you know to be stable and read the Highest
@@ -175,5 +176,5 @@ backend/tests.
 ## 9. Limits
 
 - The formal evaluation covers German Credit only; the fraud model is not evaluated.
-- Baseline size has not been tested as a parameter.
+- Baseline size was tested at a window of 200 rows only (docs/evaluation/baseline/); the number of bins was not varied.
 - Sentinel is a research prototype and does not certify compliance with any regulation.

@@ -63,7 +63,7 @@ breach episode).
 
 - Evaluation uses German Credit only; the fraud model is not formally evaluated.
 - The cause of the fraud PSI jump is unexplained.
-- Baseline-size sensitivity has not been tested.
+- Baseline-size sensitivity was tested at a window of 200 rows only (R-5).
 - Only one model is evaluated.
 
 ## Revision R-4 (outcome of SC-1 and SC-2)
@@ -92,3 +92,24 @@ Proposed restatement of SC-2, for the instructor's agreement: detection of a sub
 disparity of at least 0.25 (realized DPD) with the rule DPD > 0.20, persistence 3 and a window
 of 200 rows or more, recall of at least 90% and at most 5% of no-bias runs with a false
 alert. The original criterion at 0.10 stays on record as not met.
+
+## Revision R-5 (refines FR-06 and FR-08: baseline size)
+
+Source: docs/evaluation/baseline/results.md (window 200, step 50, 100 seeds, baselines of
+100, 200, 300 and 500 rows). The run with a baseline of 300 rows reproduces the window-200
+column of the window-size run exactly.
+
+1. The PSI noise depends on the baseline as well as on the window. Mean noise peak of PSI
+   of age at baselines of 100, 200, 300 and 500 rows: 0.200, 0.139, 0.127 and 0.110
+   (credit_amount: 0.190, 0.140, 0.121 and 0.103). The DPD does not use the baseline and is
+   unaffected (0.131).
+2. PSI 0.25 at a window of 200 rows needs a baseline of at least 200 rows. Null runs with a
+   false alert: 22% (age) and 18% (credit_amount) at 100 rows, 1% and 0% at 200 rows, 0% at
+   300 and 500 rows. SC-1 is met for PSI > 0.25 at window 200 with a baseline of 200, 300 and
+   500 rows, and not met with 100 rows.
+3. A larger baseline alone does not make PSI 0.10 usable: 46% of null runs raised a false
+   alert at a baseline of 500 rows (both features, window 200). The window is the stronger
+   lever: a baseline of 300 rows with a window of 400 rows and a baseline of 500 rows with a
+   window of 200 rows both give 19 windows per run, with 15% and 11% of null runs with a
+   false alert (window 400) against 46% and 46% (window 200).
+4. Baseline size was tested at a window of 200 rows only.

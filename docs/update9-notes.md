@@ -22,7 +22,7 @@ configuration guide).
 - SC-1 is met for PSI > 0.25 at windows of 200 and 400 rows; it is not met for PSI > 0.10
   at any tested window size.
 - SC-2 is not met at a disparity of 0.10; both limits are met from a realized DPD of about
-  0.27 at window 200. A restated criterion is proposed in docs/requirements.md (R-4).
+  0.27 at window 200. A restated criterion is proposed in docs/requirements.md (R-4, corrected in R-6).
 - One alert per episode can hide a later detection; both counts are reported.
 
 ## Defects and corrections

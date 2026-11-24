@@ -88,7 +88,7 @@ no-bias runs with a false alert) are met only for larger disparities, with the r
 DPD > 0.20 and 3 windows: at a realized DPD of about 0.27 at window 200 (recall 90%, no
 false alerts) and about 0.42 at windows 100 and 400.
 
-Proposed restatement of SC-2, for the instructor's agreement: detection of a subgroup
+Proposed restatement of SC-2 (corrected in R-6), for the instructor's agreement: detection of a subgroup
 disparity of at least 0.25 (realized DPD) with the rule DPD > 0.20, persistence 3 and a window
 of 200 rows or more, recall of at least 90% and at most 5% of no-bias runs with a false
 alert. The original criterion at 0.10 stays on record as not met.
@@ -113,3 +113,29 @@ column of the window-size run exactly.
    window of 200 rows both give 19 windows per run, with 15% and 11% of null runs with a
    false alert (window 400) against 46% and 46% (window 200).
 4. Baseline size was tested at a window of 200 rows only.
+
+## Revision R-6 (correction of the proposed restatement of SC-2, final status at v1.0)
+
+Source: docs/evaluation/success-criteria.md. The restatement proposed in R-4 (realized DPD of
+at least 0.25, window of 200 rows or more) is not supported by the data and is replaced by
+the following. Rule: DPD of sex > 0.20, persistence 3 windows. Limits: recall of at least 90%
+and at most 5% of no-bias runs with a false alert.
+
+| window | realized DPD 0.20 | realized DPD 0.27 | realized DPD 0.42 | no-bias runs with a false alert |
+|---|---|---|---|---|
+| 100 rows | 32% | 67% | 97% | 1% |
+| 200 rows | 59% | 90% | 100% | 0% |
+| 400 rows | 42% | 84% | 100% | 0% |
+
+Recall per realized DPD, 100 seeds per condition. At window 200 a realized DPD of 0.25 gave a
+recall of 83% in the Update 8 run (30 seeds), so 0.25 does not meet the limit.
+
+Restated SC-2 (proposed): both limits are met for a realized subgroup disparity of at least
+0.27 at a window of 200 rows (recall 90%, with no margin above the limit) and of at least
+0.42 at windows of 100 and 400 rows. The disparity that Sentinel reliably detects therefore
+depends on the window size. The original criterion (disparity of 0.10) is not met in any
+tested configuration and stays on record as not met.
+
+Status at v1.0: the restatement is proposed and has not been agreed by the instructor. All
+reports and the thesis give the original verdict (not met at 0.10) first and the restatement
+as a proposal.

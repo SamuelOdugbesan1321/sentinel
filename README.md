@@ -53,6 +53,10 @@ repository: download them as described in data/README.md.
        .venv\Scripts\python.exe -m pytest -q
        cd ..
 
+   If the `py` launcher is not on your PATH, replace the `py -3.11` command by the full path
+   of Python 3.11, for example `& "C:\Users\<name>\AppData\Local\Programs\Python\Python311\python.exe" -m venv .venv`.
+   The `python` command in `C:\Windows\System32` is only a Microsoft Store stub.
+
 3. Start the API in its own terminal (no auto-reload; interactive docs at
    http://localhost:8000/docs):
 

@@ -23,7 +23,7 @@ hash-chained audit trail. It never needs access to the model internals.
 | Metric runner | runner.py | Replays a model's stored decisions through the windows and writes metric snapshots. |
 | Policy engine | rules.py, evaluator.py, alerting.py | Rules compare a metric series with a threshold; the evaluator finds breach episodes; alerting stores alerts and recoveries. |
 | Audit log | audit.py | Append-only, SHA-256 hash chain, verified end to end on request. |
-| Dashboard | frontend/src (App, MetricsView, AlertsView, RulesView, api.js, components.jsx) | React 18 and Vite; metrics, alerts and rules views. |
+| Dashboard | frontend/src (App, MetricsView, AlertsView, RulesView, AuditView, api.js, components.jsx) | React 18 and Vite; metrics, alerts, rules and audit views. |
 
 ## 2. Data flow
 

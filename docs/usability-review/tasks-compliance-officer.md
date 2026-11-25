@@ -39,4 +39,4 @@ b) The screen offers "Delete" for a rule. What happens to the rule and to its re
 ## Task 5. Check the audit log (S6 and S6b)
 
 a) Is the audit log intact? How many entries were checked?
-b) In S6b, which two actions were recorded most recently, and who did them?
+b) In S6, which two actions were recorded most recently, and who did them?

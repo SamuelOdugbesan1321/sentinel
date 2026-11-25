@@ -1,4 +1,4 @@
-﻿# Sentinel quick-start for compliance officers
+# Sentinel quick-start for compliance officers
 
 This guide is for a person who reviews alerts about a credit-scoring or fraud model.
 You do not need to write code. Sentinel is a research prototype on stand-in models and
@@ -46,7 +46,7 @@ Open the **Alerts** view.
    One alert is raised per breach episode, so a recovery followed by a new breach
    appears as a new alert.
 
-Every action you take is written to the audit log with your name and the time.
+Every action you take is written to the audit log with your name and the time. You can read these entries in the **Audit** view (section 6).
 
 ## 4. Checking the numbers behind an alert
 
@@ -81,17 +81,28 @@ Open the **Policy rules** view.
 
 ## 6. Checking that the audit trail is intact
 
+Open the **Audit** view.
+
+1. The table lists the audit entries of the selected model, newest first: the entry
+   number, the time, the type (decision batch, metric run, alert or rule change), what
+   happened, who did it (the typed name, or the author of a rule) and the first characters
+   of the entry's hash. Use **Show** above the table to filter by type. Select **Show** in
+   the Details column of a row to see the previous hash, the entry hash and the values that
+   were recorded.
+2. Select **Verify chain**. A healthy result reads "Intact" with the number of entries
+   checked. The check covers the whole log, all models, not only the selected one. If the
+   chain is broken, the screen names the first entry that no longer matches; report it to
+   the data scientist.
+
 The audit log records decisions, metric runs, alerts and rule changes as a chain of
-hashes. To verify it, open this address in a browser on the server machine:
+hashes: each entry holds the hash of the entry before it. The chain detects modified and
+deleted entries. It is stored in the same database it protects, so it is not protection
+against someone who controls the database (docs/update7-notes.md). An entry number can be
+skipped when a database transaction is rolled back; the verification, not the numbering,
+shows whether the log was changed.
 
-    http://localhost:8000/api/v1/audit/verify
-
-A healthy result looks like {"ok": true, "entries": 3321, "first_bad_entry_id": null}.
-If "ok" is false, "first_bad_entry_id" is the first entry that no longer matches;
-report it to the data scientist. The chain detects modified and deleted entries. It is
-stored in the same database it protects, so it is not protection against someone who
-controls the database (docs/update7-notes.md).
-
+Without the dashboard, the address http://localhost:8000/api/v1/audit/verify returns the
+same check, for example {"ok": true, "entries": 3681, "first_bad_entry_id": null}.
 ## 7. What Sentinel does not do
 
 - It does not certify compliance with any regulation (SR 11-7, EU AI Act or others).

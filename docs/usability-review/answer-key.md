@@ -19,16 +19,19 @@ Task C2b: Yes. The card says "Breach ended: the first window back within the lim
           person acknowledges or resolves it.
 Task C3a: "Demo parity rule", Critical, Acknowledged.
 Task C3b: The card does not show who acknowledged it or when. Guide section 3: every action is
-          written to the audit log with the name and the time. In S6b: Demo Reviewer,
+          written to the audit log with the name and the time, and the Audit view (guide
+          section 6) shows it. In S6: entry 3702, Alert open to acknowledged, Demo Reviewer,
           2026-11-24 06:36 UTC. Expected finding: the card should show it.
 Task C4a: 3 rules in S4. "Demo parity rule" and "Demo drift rule" have no rationale: "not
           recorded (rule created before rationales were required)".
 Task C4b: Deleting hides the rule; the rule is never deleted from the record (guide section
           5: Delete asks for confirmation and keeps the history); the change is written to
           the audit log.
-Task C5a: Yes. ok = true, 3681 entries checked, no bad entry (guide section 6).
-Task C5b: Created the rule "Age drift above 0.25" (entry 3703, Demo Reviewer, 2026-11-24
-          06:41 UTC) and acknowledged an alert (entry 3702, Demo Reviewer, 06:36 UTC).
+Task C5a: Yes. S6 shows "Intact" and "3681 entries checked, no bad entry" after Verify chain
+          (guide section 6).
+Task C5b: Entry 3703: Rule change, rule created "Age drift above 0.25", Demo Reviewer,
+          2026-11-24 06:41 UTC. Entry 3702: Alert, open to acknowledged, Demo Reviewer,
+          2026-11-24 06:36 UTC.
 
 ## Data scientist
 
@@ -50,13 +53,14 @@ Task D4a: A warning alert is raised when the PSI of age is above 0.25 in 2 conse
 Task D4b: The rationale says why this threshold is used for this model and window size
           (required, at least 10 characters). It is stored with the rule and written to the
           audit log.
-Task D5a: Entry 3703, type rule_change, action created, by Demo Reviewer. Recorded: name,
-          metric psi, target age, comparator gt, threshold 0.25, persistence 2, severity
-          warning, rationale, enabled, rule id, model id, created by.
+Task D5a: Entry 3703, type rule change, "Rule created: Age drift above 0.25", by Demo
+          Reviewer. Recorded (S6b, Details): name, metric psi, target age, comparator gt,
+          threshold 0.25, persistence 2, severity warning, rationale, enabled, rule id, model
+          id, created by.
 Task D5b: Not explained in the data-scientist guide (the compliance guide, section 6, does).
-          From S6b: every entry holds the hash of the previous entry (prev_hash) and its own
-          hash (entry_hash); the prev_hash of entry 3703 equals the entry_hash of entry
-          3702. If a reviewer cannot answer, record a gap in the guide. Known limit: an
+          From S6b: every entry shows the hash of the previous entry ("previous hash") and its
+          own hash ("entry hash"), so changing an entry afterwards would break the link to the
+          next one. If a reviewer cannot answer, record a gap in the guide. Known limit: an
           attacker who rewrites the whole chain is not detected without an external
           checkpoint.
 

@@ -81,6 +81,7 @@ repository: download them as described in data/README.md.
 
    Open http://localhost:5173. The dashboard has no login: the reviewer name is
    self-declared and is written to the audit log.
+   The side navigation has four views: Metrics, Alerts, Rules and Audit.
 
 7. Follow one alert from metric to audit entry, and run the audit-log tamper demo:
 

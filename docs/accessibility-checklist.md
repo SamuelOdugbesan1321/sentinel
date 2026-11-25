@@ -46,7 +46,7 @@ author (see the test log); **Implemented** = built in but not separately tested;
 - No test with other screen readers (NVDA, JAWS, VoiceOver, TalkBack) or with mobile devices.
 - Only Chrome on Windows was used; Firefox and Safari were not tested.
 - Windows forced-colours (high-contrast) mode was not tested.
-- Automated audit: a Lighthouse accessibility run on the Metrics, Alerts and Rules views is recorded in docs/lighthouse-results.md (Update 8). It detects only a subset of problems; axe has not been run.
+- Automated audit: a Lighthouse accessibility run on the Metrics, Alerts and Rules views is recorded in docs/lighthouse-results.md (Update 8). It detects only a subset of problems; axe has not been run. The Audit view added in Update 10 was not part of the Lighthouse run.
 - No testing with disabled users.
 - Contrast was measured on CSS colour tokens, not on rendered pixels.
 - The dashboard has no authentication; the reviewer name is self-declared.

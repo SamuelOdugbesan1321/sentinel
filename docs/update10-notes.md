@@ -17,6 +17,7 @@ Status of the final package at the end of Update 10. Dates are 2026.
 - Baseline-size sensitivity (tools/evaluate_baseline_sensitivity.py, docs/evaluation/baseline/): baselines 100, 200, 300 and 500 rows at window 200, 100 seeds.
 - Requirement R-5 (baseline size) and R-6 (corrected restatement of SC-2). R-6 replaces the restatement proposed in R-4, which the data did not support.
 - Final README, tested from a fresh clone: 244 tests pass in 48 s. The test found that the py launcher may be missing; the README now says what to do.
+- Read-only Audit view in the dashboard (entry list, type filter, previous and entry hash, recorded values, button that verifies the chain), commit 5e77060.
 - Usability review kit (docs/usability-review/): 21 tasks for two roles, feedback form, results template, answer key, 8 screenshots, two reviewer packs.
 
 ## Main results
@@ -31,6 +32,7 @@ Status of the final package at the end of Update 10. Dates are 2026.
 - One data set (German Credit). The fraud model is not formally evaluated and the cause of its PSI jump is not explained.
 - Baseline size was tested at window 200 only. The number of bins was not varied.
 - The dashboard has no small-window warning.
+- The Audit view was added last and was not part of the Lighthouse run.
 - The audit chain is stored in the database it protects. It does not detect a rewrite of the whole chain without an external checkpoint.
 - Names on acknowledge and resolve actions are typed, not verified.
 - Audit entry numbers have gaps: 3,681 entries for numbers 1 to 3703 (22 missing, 21 gaps, mostly single numbers that recur about every 181 entries). An entry is appended with a plain INSERT inside the caller's transaction; if that transaction is rolled back, the database sequence still advances, so a number is skipped and the row never exists. A deleted entry would break the chain, and verification returns ok, so the missing numbers were never part of the chain. Which caller rolls back was not identified. The chain cannot detect removal of the newest entries (see the docstring of verify_chain).

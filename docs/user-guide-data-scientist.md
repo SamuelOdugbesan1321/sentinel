@@ -159,6 +159,7 @@ and a later breach opens a new alert.
 Alert status is open, acknowledged or resolved; a change that is not allowed returns
 HTTP 409, an unknown alert id HTTP 404. The audit log lists decisions, metric runs,
 alerts and rule changes: GET /api/v1/models/{id}/audit?entry_type=alert&limit=50.
+The dashboard shows the same entries in its Audit view, with a button that verifies the chain.
 
 ## 8. Reproduce the evaluation and the documentation
 

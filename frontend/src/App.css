@@ -214,3 +214,8 @@ select, input, textarea { border-color: var(--control-line); }
   .app.nav-collapsed { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .app.nav-collapsed .sidenav { display: none; }
 }
+/* Audit view */
+.audit-table { width: 100%; border-collapse: collapse; }
+.audit-table th, .audit-table td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid rgba(128, 128, 128, 0.45); vertical-align: top; }
+.audit-hash { font-family: Consolas, monospace; }
+.audit-json { white-space: pre-wrap; word-break: break-all; font-size: 0.8rem; margin: 0.4rem 0 0; }

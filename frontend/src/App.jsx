@@ -5,8 +5,9 @@ import { Tabs } from "./components.jsx";
 import MetricsView from "./MetricsView.jsx";
 import AlertsView from "./AlertsView.jsx";
 import RulesView from "./RulesView.jsx";
+import AuditView from "./AuditView.jsx";
 
-const LABELS = { metrics: "Metrics", alerts: "Alerts", rules: "Rules" };
+const LABELS = { metrics: "Metrics", alerts: "Alerts", rules: "Rules", audit: "Audit" };
 const NAV_KEY = "sentinel.navOpen";
 
 export default function App() {
@@ -58,6 +59,7 @@ export default function App() {
     { id: "metrics", label: LABELS.metrics },
     { id: "alerts", label: LABELS.alerts, extra: openAlerts ? `${openAlerts} open` : "" },
     { id: "rules", label: LABELS.rules },
+    { id: "audit", label: LABELS.audit },
   ];
 
   return (
@@ -111,6 +113,7 @@ export default function App() {
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
             {tab === "metrics" && <MetricsView modelId={modelId} reloadModels={reloadModels} />}
             {tab === "alerts" && <AlertsView modelId={modelId} reviewer={reviewer} />}
+            {tab === "audit" && <AuditView modelId={modelId} />}
             {tab === "rules" && (
               <RulesView modelId={modelId} model={models.find((m) => m.model_id === modelId)} reviewer={reviewer} />
             )}

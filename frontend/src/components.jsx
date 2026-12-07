@@ -1,3 +1,5 @@
+// Shared components: tabs, severity and status badges, and paging.
+
 import { useEffect, useRef, useState } from "react";
 
 // Tabs following the WAI-ARIA tabs pattern. Horizontal: Left/Right arrows. Vertical
@@ -56,11 +58,13 @@ const ALERT_STATUS = {
   resolved: { label: "Resolved", mark: "✓", cls: "ok" },
 };
 
+// Severity as a symbol plus a word.
 export function SeverityBadge({ severity }) {
   const s = SEVERITY[severity] || { label: severity, mark: "?", cls: "none" };
   return <span className={`badge ${s.cls}`}><span aria-hidden="true">{s.mark}</span> {s.label}</span>;
 }
 
+// Alert status as a symbol plus a word.
 export function AlertStatusBadge({ status }) {
   const s = ALERT_STATUS[status] || { label: status, mark: "?", cls: "none" };
   return <span className={`badge ${s.cls}`}><span aria-hidden="true">{s.mark}</span> {s.label}</span>;

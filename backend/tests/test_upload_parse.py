@@ -1,3 +1,5 @@
+"""Tests for parsing uploaded CSV and JSON files (upload.py)."""
+
 import json
 
 import pytest

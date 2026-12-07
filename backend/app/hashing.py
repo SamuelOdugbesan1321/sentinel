@@ -1,3 +1,5 @@
+"""Canonical JSON serialisation and SHA-256 hashing of decision records."""
+
 import hashlib
 import json
 from datetime import timezone

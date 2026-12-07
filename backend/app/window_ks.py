@@ -35,6 +35,7 @@ class RollingKs:
     """KS test of the last `window_size` values against a fixed baseline."""
 
     def __init__(self, baseline, window_size, min_size=MIN_WINDOW):
+        """Store the sorted baseline; window_size must be at least min_size."""
         if window_size < min_size:
             raise ValueError(
                 f"window_size ({window_size}) must be at least min_size ({min_size})"
@@ -58,14 +59,17 @@ class RollingKs:
                 del self._sorted[bisect_left(self._sorted, old)]
 
     def add_many(self, values):
+        """Add values one by one, in order."""
         for value in values:
             self.add(value)
 
     def __len__(self):
+        """Number of values currently in the window."""
         return len(self._window)
 
     @property
     def usable(self):
+        """Number of usable (non-missing) values in the window."""
         return len(self._sorted)
 
     def values(self):

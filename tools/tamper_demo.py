@@ -31,6 +31,7 @@ DEFAULT_URL = os.environ.get(
 
 @contextmanager
 def tampering(url):
+    """Open a connection with the audit log's append-only trigger switched off for the demo."""
     conn = psycopg.connect(url, row_factory=dict_row)
     try:
         conn.execute("ALTER TABLE audit_log DISABLE TRIGGER audit_log_no_update_delete")
@@ -41,11 +42,13 @@ def tampering(url):
 
 
 def last_hash(conn):
+    """Hash of the newest audit log entry."""
     return conn.execute(
         "SELECT entry_hash FROM audit_log ORDER BY entry_id DESC LIMIT 1").fetchone()["entry_hash"]
 
 
 def main():
+    """Command-line entry point: try each kind of tampering and show whether the chain check detects it."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--database-url", default=DEFAULT_URL)
     url = ap.parse_args().database_url
@@ -59,11 +62,13 @@ def main():
           f"({baseline['entries']} entries); new entries #{ids[0]}..#{ids[-1]}\n")
 
     def modify(conn):
+        """Change an entry's payload without recomputing its hash."""
         conn.execute("UPDATE audit_log SET payload = %s WHERE entry_id = %s",
                      (Jsonb({"i": 999}), ids[2]))
         return ids[2]
 
     def modify_and_rehash(conn):
+        """Change an entry's payload and recompute that entry's own hash."""
         row = conn.execute("SELECT * FROM audit_log WHERE entry_id = %s", (ids[2],)).fetchone()
         payload = {"i": 999}
         new_hash = audit.compute_entry_hash(row["prev_hash"], row["logged_at"], row["model_id"],
@@ -73,25 +78,30 @@ def main():
         return ids[3]
 
     def delete_middle(conn):
+        """Delete one entry from the middle of the chain."""
         conn.execute("DELETE FROM audit_log WHERE entry_id = %s", (ids[2],))
         return ids[3]
 
     def delete_first(conn):
+        """Delete the oldest entry."""
         two = conn.execute("SELECT entry_id FROM audit_log ORDER BY entry_id LIMIT 2").fetchall()
         conn.execute("DELETE FROM audit_log WHERE entry_id = %s", (two[0]["entry_id"],))
         return two[1]["entry_id"]
 
     def forge_wrong_hash(conn):
+        """Insert an entry whose hash does not match its content."""
         return conn.execute(
             "INSERT INTO audit_log (model_id, entry_type, payload, prev_hash, entry_hash) "
             "VALUES ('forged', 'metric', %s, %s, %s) RETURNING entry_id",
             (Jsonb({"x": 1}), last_hash(conn), "f" * 64)).fetchone()["entry_id"]
 
     def delete_newest(conn):
+        """Delete the newest entries, which the chain alone cannot detect."""
         conn.execute("DELETE FROM audit_log WHERE entry_id IN (%s, %s)", (ids[3], ids[4]))
         return None
 
     def append_valid(conn):
+        """Append an entry with a correctly computed hash."""
         prev = last_hash(conn)
         logged_at = datetime.now(timezone.utc)
         payload = {"forged": True}

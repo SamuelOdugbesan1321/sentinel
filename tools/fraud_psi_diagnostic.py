@@ -23,6 +23,7 @@ THRESHOLD = 0.25
 
 
 def fetch(model_id):
+    """Load decision time, features and true label of a model's stored decisions."""
     sql = ("SELECT decided_at, features, true_label FROM decision_records "
            "WHERE model_id = %s ORDER BY decided_at, decision_id")
     handle = contextmanager(get_conn)()
@@ -33,10 +34,12 @@ def fetch(model_id):
 
 
 def hour_utc(row):
+    """Hour of day (UTC) of a row's decision time."""
     return row["decided_at"].astimezone(datetime.timezone.utc).hour
 
 
 def psi_map(base, comp, features):
+    """PSI of each feature between two sets of rows (None where there is too little data)."""
     out = {}
     for f in features:
         try:
@@ -48,11 +51,13 @@ def psi_map(base, comp, features):
 
 
 def count_high(psis):
+    """Number of features whose PSI is at or above THRESHOLD."""
     vals = [v for v in psis.values() if v is not None]
     return sum(v >= THRESHOLD for v in vals) if vals else None
 
 
 def summary(psis):
+    """One-line summary of a set of PSI values."""
     vals = [v for v in psis.values() if v is not None]
     if not vals:
         return "n/a (too few rows)"
@@ -61,16 +66,19 @@ def summary(psis):
 
 
 def fmt(v):
+    """Format a PSI value to three decimals ('n/a' if None)."""
     return "n/a" if v is None else f"{v:.3f}"
 
 
 def table(headers, rows):
+    """Markdown table lines from headers and rows."""
     lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
     lines += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
     return lines
 
 
 def main():
+    """Command-line entry point: run the diagnostic and print the report."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="fraud_creditcard_v1")
     ap.add_argument("--baseline", type=int, default=2000)
@@ -86,6 +94,7 @@ def main():
     out = []
 
     def say(s=""):
+        """Print a line and keep it for the report."""
         print(s)
         out.append(s)
 

@@ -1,3 +1,5 @@
+// Root component: header, side navigation and the active view (Metrics, Alerts, Rules or Audit).
+
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import { api } from "./api.js";
@@ -7,9 +9,12 @@ import AlertsView from "./AlertsView.jsx";
 import RulesView from "./RulesView.jsx";
 import AuditView from "./AuditView.jsx";
 
+// Display names of the four views.
 const LABELS = { metrics: "Metrics", alerts: "Alerts", rules: "Rules", audit: "Audit" };
+// Browser storage key for the side navigation's open/closed state.
 const NAV_KEY = "sentinel.navOpen";
 
+// Shares the selected model and the reviewer name with the views.
 export default function App() {
   const [models, setModels] = useState([]);
   const [modelId, setModelId] = useState("");

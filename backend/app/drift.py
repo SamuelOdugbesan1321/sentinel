@@ -34,6 +34,7 @@ class InsufficientData(ValueError):
 
 @dataclass(frozen=True)
 class PsiResult:
+    """Outcome of a PSI calculation: the value, a status and the number of usable values on each side."""
     psi: float
     status: str  # "ok" or "constant_baseline"
     n_baseline: int  # usable (non-missing) values
@@ -61,6 +62,7 @@ def psi_from_proportions(expected, actual, epsilon=EPSILON):
 
 
 def interpret(psi):
+    """Name the usual PSI band: below 0.1 stable, up to 0.25 moderate, above 0.25 significant."""
     if psi < 0.1:
         return "stable"
     if psi <= 0.25:
@@ -69,10 +71,15 @@ def interpret(psi):
 
 
 def _is_missing(value):
+    """True for None and NaN."""
     return value is None or (isinstance(value, float) and math.isnan(value))
 
 
 def _clean(values, min_size):
+    """Drop missing values; raise InsufficientData if fewer than min_size remain.
+
+    Returns the remaining values and the fraction that was missing.
+    """
     clean = [v for v in values if not _is_missing(v)]
     if len(clean) < min_size:
         raise InsufficientData(
@@ -82,6 +89,7 @@ def _clean(values, min_size):
 
 
 def _quantile(sorted_values, q):
+    """Linearly interpolated quantile q (0 to 1) of an already sorted list."""
     pos = q * (len(sorted_values) - 1)
     lo = int(pos)
     hi = min(lo + 1, len(sorted_values) - 1)
@@ -89,11 +97,16 @@ def _quantile(sorted_values, q):
 
 
 def _proportions(counts, n):
+    """Turn bin counts into proportions of n."""
     return [c / n for c in counts]
 
 
 def psi_numeric(baseline, comparison, bins=DEFAULT_BINS, min_size=MIN_WINDOW,
                 epsilon=EPSILON):
+    """PSI between a baseline sample and a comparison sample of numbers.
+
+    Bins are built from the baseline; epsilon keeps empty bins from producing log(0).
+    """
     base, miss_b = _clean(baseline, min_size)
     comp, miss_c = _clean(comparison, min_size)
 
@@ -128,6 +141,7 @@ def psi_numeric(baseline, comparison, bins=DEFAULT_BINS, min_size=MIN_WINDOW,
 
 
 def _count_bins(values, edges, n_bins):
+    """Count the values in each bin; the last bin is open-ended."""
     counts = [0] * n_bins
     for v in values:
         counts[bisect_left(edges, v)] += 1
@@ -135,6 +149,7 @@ def _count_bins(values, edges, n_bins):
 
 
 def psi_categorical(baseline, comparison, min_size=MIN_WINDOW, epsilon=EPSILON):
+    """PSI between two samples of categories; each category seen in either sample gets its own bin."""
     base, miss_b = _clean(baseline, min_size)
     comp, miss_c = _clean(comparison, min_size)
     base_counts, comp_counts = Counter(base), Counter(comp)
@@ -168,6 +183,7 @@ KS_ALPHA = 0.05
 
 @dataclass(frozen=True)
 class KsResult:
+    """Outcome of a two-sample KS test: the statistic D, its p-value and the number of usable values."""
     statistic: float  # D, between 0 and 1
     p_value: float
     n_baseline: int  # usable (non-missing) values
@@ -209,11 +225,13 @@ def _kolmogorov_sf(lam):
 
 
 def ks_p_value(d, n, m):
+    """Approximate p-value of the KS statistic d for samples of size n and m (Kolmogorov distribution)."""
     en = math.sqrt(n * m / (n + m))
     return _kolmogorov_sf((en + 0.12 + 0.11 / en) * d)
 
 
 def ks_two_sample(baseline, comparison, min_size=MIN_WINDOW):
+    """Two-sample Kolmogorov-Smirnov test between a baseline and a comparison sample."""
     base, miss_b = _clean(baseline, min_size)
     comp, miss_c = _clean(comparison, min_size)
     d = ks_statistic_sorted(sorted(base), sorted(comp))

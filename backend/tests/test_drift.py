@@ -1,3 +1,5 @@
+"""Tests for PSI (drift.py)."""
+
 import math
 
 import pytest

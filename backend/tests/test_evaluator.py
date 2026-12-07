@@ -1,3 +1,5 @@
+"""Tests for breach checks and alert messages (evaluator.py)."""
+
 import pytest
 
 from app.evaluator import AlertCandidate, build_message, find_alerts, is_breach

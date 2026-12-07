@@ -1,3 +1,5 @@
+"""Tests for demographic parity difference (fairness.py)."""
+
 import pytest
 
 from app.drift import InsufficientData

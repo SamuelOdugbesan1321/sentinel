@@ -1,3 +1,5 @@
+"""Pydantic request and response models for model registration, ingestion and upload."""
+
 import math
 from datetime import datetime
 from typing import Any, Literal, Optional
@@ -29,6 +31,7 @@ class DecisionRecord(BaseModel):
         return value
 
 
+# Response of the ingestion endpoint.
 class IngestResult(BaseModel):
     batch_id: UUID
     accepted: int
@@ -44,15 +47,18 @@ class ModelCreate(BaseModel):
     version: str = Field(default="1", min_length=1)
 
 
+# A registered model as returned by the API.
 class ModelOut(ModelCreate):
     created_at: datetime
 
 
+# One rejected row of an upload and the reason.
 class RowError(BaseModel):
     row: int  # CSV: line number (the header is row 1); JSON: position in the list, from 1
     error: str
 
 
+# Response of the upload endpoint.
 class UploadResult(BaseModel):
     batch_id: UUID
     accepted: int

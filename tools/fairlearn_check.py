@@ -30,12 +30,14 @@ WINDOW, N_WINDOWS, SEED = 200, 300, 7
 
 
 def fairlearn_dpd(sample, attr):
+    """Demographic parity difference of a sample computed with Fairlearn."""
     y = [r["decision_outcome"] for r in sample]
     groups = [r["protected_attrs"].get(attr) for r in sample]
     return float(demographic_parity_difference(y, y, sensitive_features=groups))
 
 
 def main():
+    """Command-line entry point: compare Sentinel's DPD with Fairlearn's on random samples of stored decisions."""
     with contextmanager(get_conn)() as conn:
         rows = load_rows(conn, "german_credit_v1")
     rng = random.Random(SEED)

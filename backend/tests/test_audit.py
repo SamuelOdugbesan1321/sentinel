@@ -1,3 +1,5 @@
+"""Tests for the hash-chained audit log (audit.py)."""
+
 import threading
 import uuid
 from datetime import datetime, timezone

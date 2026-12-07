@@ -65,12 +65,14 @@ def make_records(model_id, n, rng):
 
 
 def timed(fn):
+    """Run fn and return (seconds taken, its result)."""
     start = time.perf_counter()
     out = fn()
     return time.perf_counter() - start, out
 
 
 def must(r, ok=(200, 201, 202)):
+    """Stop with an error message unless the response status is one of the accepted codes."""
     if r.status_code not in ok:
         raise SystemExit(f"request failed: {r.request.method} {r.request.url} -> "
                          f"{r.status_code} {r.text[:300]}")
@@ -78,6 +80,7 @@ def must(r, ok=(200, 201, 202)):
 
 
 def one_run(client, db_url, args, seed):
+    """One load-test run: register a temporary model, run and time the operations, return the timings."""
     rng = random.Random(seed)
     model_id = "load_" + uuid.uuid4().hex[:10]
     must(client.post("/api/v1/models", json={
@@ -130,6 +133,7 @@ def one_run(client, db_url, args, seed):
 
 
 def cleanup(db_url, model_ids):
+    """Delete the temporary test models and their rows from the database."""
     with psycopg.connect(db_url) as conn:
         for table in ("alerts", "policy_rules", "metric_snapshots", "decision_records",
                       "ingest_batches", "model_registry"):
@@ -138,12 +142,14 @@ def cleanup(db_url, model_ids):
 
 
 def summary(label, values, unit="s", note=""):
+    """Print the mean, standard deviation, minimum and maximum of the timings."""
     sd = statistics.stdev(values) if len(values) > 1 else 0.0
     print(f"{label:<34} mean {statistics.mean(values):9.3f} ± {sd:7.3f} {unit}   "
           f"min {min(values):9.3f}   max {max(values):9.3f}   {note}")
 
 
 def main():
+    """Command-line entry point: repeat the load test and print the summary."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--api", default="http://localhost:8000")
     ap.add_argument("--database-url", default=DEFAULT_URL)

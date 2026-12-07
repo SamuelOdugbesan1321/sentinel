@@ -1,3 +1,5 @@
+"""Tests for breach episodes and recovery (evaluator.find_episodes)."""
+
 from app.evaluator import build_recovery_message, find_alerts, find_episodes
 
 VALUES = [0.05, 0.12, 0.13, 0.14, 0.05, 0.20, 0.30]

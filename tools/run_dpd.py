@@ -25,6 +25,7 @@ DEFAULT_URL = os.environ.get(
 
 
 def load_rows(url, model_id):
+    """Load a model's stored decisions from the database."""
     import psycopg
     from psycopg.rows import dict_row
 
@@ -37,6 +38,7 @@ def load_rows(url, model_id):
 
 
 def attributes_in(rows):
+    """Sorted names of the protected attributes present in the rows."""
     names = set()
     for row in rows:
         names.update(row["protected_attrs"] or {})
@@ -55,6 +57,7 @@ def analyse(rows, min_group_size=MIN_GROUP_SIZE):
 
 
 def print_report(results):
+    """Print the DPD result of each attribute."""
     for name, res, note in results:
         print(f"\nattribute: {name}")
         if res is None:
@@ -74,6 +77,7 @@ def print_report(results):
 
 
 def main():
+    """Command-line entry point: compute and print DPD for a model."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--db", default=DEFAULT_URL)
     parser.add_argument("--model-id", default="german_credit_v1")

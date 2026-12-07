@@ -1,3 +1,5 @@
+"""Tests for the metrics endpoints (metrics_api.py)."""
+
 import random
 import uuid
 from datetime import datetime, timedelta, timezone

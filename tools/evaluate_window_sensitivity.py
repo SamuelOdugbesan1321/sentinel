@@ -33,6 +33,7 @@ BIAS_PICK = 0.3  # flipped share shown in the detection table
 
 
 def quantile(values, q):
+    """Quantile q of a list of numbers (None if the list is empty)."""
     v = sorted(values)
     if not v:
         return None
@@ -43,10 +44,12 @@ def quantile(values, q):
 
 
 def pct(x):
+    """Format a fraction as a whole-number percentage ('-' if empty)."""
     return "-" if x in ("", None) else f"{x * 100:.0f}%"
 
 
 def main():
+    """Command-line entry point: run the window-size sensitivity experiment and write its results."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--model-id", default="german_credit_v1")
     ap.add_argument("--seeds", type=int, default=100)
@@ -77,6 +80,7 @@ def main():
         print(f"window {w}: {len(trials)} trial rows")
 
     def rule_key(r):
+        """Key that identifies one rule setting: experiment, target, threshold and persistence."""
         return (r["experiment"], r["target"], r["threshold"], r["persistence"])
 
     keys = sorted({rule_key(r) for r in summary_rows})
@@ -136,6 +140,7 @@ def main():
     (out / "results.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 
     def write_csv(path, rows_):
+        """Write a list of dict rows to a CSV file."""
         with open(path, "w", newline="", encoding="utf-8") as fh:
             w_ = csv.DictWriter(fh, fieldnames=list(rows_[0]))
             w_.writeheader()

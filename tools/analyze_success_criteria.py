@@ -26,6 +26,7 @@ SOURCES = [
 
 
 def wilson(k, n, z=1.96):
+    """95% Wilson score interval for k successes in n trials."""
     if n == 0:
         return 0.0, 1.0
     p = k / n
@@ -36,10 +37,12 @@ def wilson(k, n, z=1.96):
 
 
 def pct(x):
+    """Format a fraction as a whole-number percentage."""
     return f"{100 * x:.0f}%"
 
 
 def recall(rows, bound=None, count_masked=False):
+    """Detection rate over the result rows, optionally limited by `bound` or counting masked cases."""
     hits = 0
     for r in rows:
         ok = r["detected"] == "1"
@@ -52,6 +55,7 @@ def recall(rows, bound=None, count_masked=False):
 
 
 def load(path, default_window):
+    """Read a results CSV file and group its rows for the analysis."""
     data = defaultdict(lambda: defaultdict(list))
     with open(path, newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):

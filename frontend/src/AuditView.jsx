@@ -1,7 +1,10 @@
+// Audit view: the audit log with a type filter and the hash-chain check.
+
 import { useEffect, useState } from "react";
 import { api, fmtTime } from "./api.js";
 import { Pager, usePaged } from "./components.jsx";
 
+// Audit entry types offered as filters.
 const TYPES = [
   { id: "all", label: "All types" },
   { id: "decision", label: "Decisions" },
@@ -9,6 +12,7 @@ const TYPES = [
   { id: "alert", label: "Alerts" },
   { id: "rule_change", label: "Rule changes" },
 ];
+// Display names of the entry types.
 const TYPE_LABEL = {
   decision: "Decision batch",
   metric: "Metric run",
@@ -16,11 +20,13 @@ const TYPE_LABEL = {
   rule_change: "Rule change",
 };
 
+// Name shown in the 'who' column for an entry.
 function who(entry) {
   const p = entry.payload || {};
   return p.by || (p.rule && p.rule.created_by) || p.created_by || "-";
 }
 
+// Short description shown in the 'what' column for an entry.
 function what(entry) {
   const p = entry.payload || {};
   if (entry.entry_type === "alert") {
@@ -34,6 +40,7 @@ function what(entry) {
   return TYPE_LABEL[entry.entry_type] || entry.entry_type;
 }
 
+// Audit log for one model.
 export default function AuditView({ modelId }) {
   const [entries, setEntries] = useState([]);
   const [filter, setFilter] = useState("all");

@@ -1,3 +1,5 @@
+"""Tests for duplicate handling when decisions are ingested."""
+
 import uuid
 
 import psycopg

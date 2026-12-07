@@ -39,6 +39,7 @@ TARGET_SECONDS = 60  # NFR-01: 10,000 records in 60 s
 
 
 def build_records(df, model_id, rows, seed):
+    """Take the fraud rows and a sample of legitimate rows and turn them into decision records."""
     fraud = df[df["Class"] == 1]
     legit = df[df["Class"] == 0]
     n_legit = max(rows - len(fraud), 0)
@@ -71,6 +72,7 @@ def build_records(df, model_id, rows, seed):
 
 
 def to_csv_bytes(records, bad_rows=0):
+    """Serialise the records as CSV bytes, optionally with bad_rows invalid rows added."""
     out = io.StringIO(newline="")
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["decided_at", "prediction_score", "decision_outcome", "true_label"] + FEATURES)
@@ -84,6 +86,7 @@ def to_csv_bytes(records, bad_rows=0):
 
 
 def main():
+    """Command-line entry point: build the records and send them to the API."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--data", default="data/fraud/creditcard.csv")

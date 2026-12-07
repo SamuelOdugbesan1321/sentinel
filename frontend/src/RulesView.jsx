@@ -1,13 +1,19 @@
+// Rules view: a model's policy rules and a form to create, edit and delete them.
+
 import { useEffect, useState } from "react";
 import { api, sendJson, fmtTime } from "./api.js";
 import { SeverityBadge } from "./components.jsx";
 
+// Symbols for the rule comparators.
 const CMP = { gt: ">", gte: "≥", lt: "<", lte: "≤" };
+// Form fields, in the order they appear.
 const FIELD_IDS = ["name", "metric", "target", "comparator", "threshold", "persistence", "severity", "rationale"];
+// Empty form values.
 const BLANK = {
   name: "", metric: "", target: "", comparator: "gt",
   threshold: "", persistence: "", severity: "", rationale: "",
 };
+// Help texts shown with the form fields.
 const HINTS = {
   psi: "Population Stability Index. The conventional guide levels are 0.10 (moderate) and 0.25 (significant).",
   ks: "Kolmogorov–Smirnov statistic of the score distribution, between 0 and 1.",
@@ -23,6 +29,7 @@ function startingValues(metric, targets, modelType) {
   return { ...base, threshold: "0.1", persistence: "2", severity: modelType === "credit" ? "critical" : "warning" };
 }
 
+// One labelled form field with its hint and error text.
 function Field({ field, label, hint, error, wide, children }) {
   return (
     <div className={wide ? "field wide" : "field"}>
@@ -34,6 +41,7 @@ function Field({ field, label, hint, error, wide, children }) {
   );
 }
 
+// Rules for one model.
 export default function RulesView({ modelId, model, reviewer }) {
   const [rules, setRules] = useState([]);
   const [targets, setTargets] = useState([]);

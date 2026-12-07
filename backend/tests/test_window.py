@@ -1,3 +1,5 @@
+"""Tests for rolling-window PSI (window.py)."""
+
 import random
 
 import pytest

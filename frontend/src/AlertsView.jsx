@@ -1,8 +1,12 @@
+// Alerts view: a model's alerts with a status filter; reviewers can acknowledge or resolve them.
+
 import { useEffect, useMemo, useState } from "react";
 import { api, sendJson, fmtTime } from "./api.js";
 import { AlertStatusBadge, SeverityBadge } from "./components.jsx";
 
+// Symbols for the rule comparators.
 const COMPARATOR = { gt: ">", gte: "≥", lt: "<", lte: "≤" };
+// Status filter choices.
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "open", label: "Open" },
@@ -10,12 +14,14 @@ const FILTERS = [
   { id: "resolved", label: "Resolved" },
 ];
 
+// Short text describing the breach that raised an alert.
 function breachText(alert) {
   return alert.recovered_window_end
     ? `✓ Breach ended: the first window back within the limit ended ${fmtTime(alert.recovered_window_end)}.`
     : "▲ No recovery recorded yet: no window back within the limit has been checked since.";
 }
 
+// Alerts list for one model.
 export default function AlertsView({ modelId, reviewer }) {
   const [alerts, setAlerts] = useState([]);
   const [filter, setFilter] = useState("all");

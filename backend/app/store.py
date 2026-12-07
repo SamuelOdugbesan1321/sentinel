@@ -1,3 +1,5 @@
+"""Database writes for registering models and storing batches of decision records."""
+
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -9,14 +11,17 @@ from .schemas import DecisionRecord, ModelCreate
 
 
 class ModelExists(Exception):
+    """Raised when registering a model id that already exists."""
     pass
 
 
 class ModelNotFound(Exception):
+    """Raised when decisions refer to a model that is not registered."""
     pass
 
 
 class InvalidBatch(Exception):
+    """Raised when a batch cannot be accepted as a whole."""
     pass
 
 
@@ -24,12 +29,14 @@ class AllDuplicates(Exception):
     """Every record in the request is already stored (or repeated in the request)."""
 
     def __init__(self, duplicates: int):
+        """Remember how many records were duplicates."""
         super().__init__(f"all {duplicates} records are duplicates of stored records")
         self.duplicates = duplicates
 
 
 @dataclass
 class BatchOutcome:
+    """Result of storing a batch: its id, the records stored and the duplicates skipped."""
     batch_id: UUID
     stored: int
     duplicates: int

@@ -1,3 +1,5 @@
+"""Tests for the two-sample KS test (drift.ks_two_sample)."""
+
 import random
 
 import pytest

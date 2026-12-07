@@ -1,3 +1,5 @@
+"""Tests for policy rule validation (rules.py)."""
+
 import pytest
 from pydantic import ValidationError
 

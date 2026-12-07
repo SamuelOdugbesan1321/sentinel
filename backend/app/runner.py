@@ -36,6 +36,7 @@ def numeric_features(rows):
 
 
 def attribute_names(rows):
+    """Sorted names of all protected attributes found in the rows."""
     names = set()
     for row in rows:
         names.update(row["protected_attrs"] or {})
@@ -98,6 +99,7 @@ def compute_snapshots(rows, baseline_size=DEFAULT_BASELINE, window_size=DEFAULT_
 
 
 def load_rows(conn, model_id):
+    """Load a model's stored decisions, oldest first."""
     return conn.execute(
         "SELECT decided_at, features, prediction_score, decision_outcome, "
         "protected_attrs FROM decision_records WHERE model_id = %s "

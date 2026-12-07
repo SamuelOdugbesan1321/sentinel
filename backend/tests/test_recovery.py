@@ -1,3 +1,5 @@
+"""Tests for recovering an alert when the metric is back within its limit."""
+
 from datetime import datetime, timedelta
 
 import pytest

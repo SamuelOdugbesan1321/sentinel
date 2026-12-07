@@ -24,6 +24,7 @@ def _plain(x):
 
 
 def is_breach(value: float, comparator, threshold: float) -> bool:
+    """True if value breaches the threshold under the comparator (gt, gte, lt or lte)."""
     c = Comparator(_plain(comparator))
     if c is Comparator.gt:
         return value > threshold
@@ -36,6 +37,7 @@ def is_breach(value: float, comparator, threshold: float) -> bool:
 
 @dataclass(frozen=True)
 class AlertCandidate:
+    """A breach long enough to raise an alert: its snapshot, window end, value and run length."""
     snapshot_id: object
     window_end: object
     value: float
@@ -78,14 +80,17 @@ def find_episodes(points, comparator, threshold: float, persistence: int) -> lis
 
 
 def find_alerts(points, comparator, threshold: float, persistence: int) -> list[AlertCandidate]:
+    """Return the alert candidate of each breach episode found by find_episodes."""
     return [e.alert for e in find_episodes(points, comparator, threshold, persistence)]
 
 
 def _end_text(end) -> str:
+    """Window end as ISO text."""
     return end.isoformat() if hasattr(end, "isoformat") else str(end)
 
 
 def build_message(rule: dict, candidate: AlertCandidate) -> str:
+    """Plain-language message for an alert: rule, metric value, threshold and run length."""
     return (
         f"{rule['name']}: {str(_plain(rule['metric'])).upper()} of '{rule['target']}' "
         f"was {candidate.value:.4f}, which is {_SYMBOL[_plain(rule['comparator'])]} "
@@ -95,6 +100,7 @@ def build_message(rule: dict, candidate: AlertCandidate) -> str:
 
 
 def build_recovery_message(rule: dict, recovery: dict) -> str:
+    """Plain-language message for the moment a breached metric is back within its limit."""
     return (
         f"{rule['name']}: {str(_plain(rule['metric'])).upper()} of '{rule['target']}' "
         f"was {recovery['value']:.4f} at the window ending {_end_text(recovery['window_end'])}, "

@@ -1,3 +1,5 @@
+"""Tests for the health, model registration and ingestion endpoints."""
+
 import pytest
 from fastapi.testclient import TestClient
 

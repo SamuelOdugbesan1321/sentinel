@@ -1,3 +1,5 @@
+"""Tests for the file upload endpoint."""
+
 import json
 import os
 import uuid

@@ -1,3 +1,8 @@
+"""FastAPI application entry point: health check, model registration and decision ingestion.
+
+The metrics and governance routes are defined in metrics_api.py and governance_api.py.
+"""
+
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 
 from . import governance_api, metrics_api, store
@@ -16,11 +21,13 @@ app.include_router(metrics_api.router)
 app.include_router(governance_api.router)
 
 
+# Route: liveness check.
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+# Route: register a model; 409 if the id already exists.
 @app.post("/api/v1/models", response_model=ModelOut, status_code=201)
 def register_model(model: ModelCreate, conn=Depends(get_conn)):
     try:
@@ -31,6 +38,7 @@ def register_model(model: ModelCreate, conn=Depends(get_conn)):
         )
 
 
+# Route: store a batch of decision records.
 @app.post("/api/v1/decisions", response_model=IngestResult, status_code=202)
 def ingest_decisions(records: list[DecisionRecord], conn=Depends(get_conn)):
     try:

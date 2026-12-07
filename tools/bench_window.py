@@ -24,6 +24,7 @@ from app.window import RollingPsi  # noqa: E402
 
 
 def main():
+    """Command-line entry point: time rolling-window PSI updates."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--updates", type=int, default=5000, help="live records to process")
     ap.add_argument("--window", type=int, default=500)

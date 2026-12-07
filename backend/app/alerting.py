@@ -29,6 +29,7 @@ TRANSITIONS = {
 
 
 def _plain(x):
+    """Return the plain value of an Enum member (or the value itself if it is not an Enum)."""
     return getattr(x, "value", x)
 
 
@@ -40,12 +41,14 @@ def _rule_view(row) -> dict:
 
 
 def _require_model(cur, model_id):
+    """Raise LookupError if no model with this id is registered."""
     cur.execute("SELECT 1 FROM model_registry WHERE model_id = %s", (model_id,))
     if cur.fetchone() is None:
         raise LookupError(f"unknown model: {model_id}")
 
 
 def _get_rule(cur, rule_id):
+    """Fetch one non-deleted rule row and lock it (FOR UPDATE) until the transaction ends."""
     cur.execute(
         f"SELECT {RULE_COLUMNS} FROM policy_rules "
         "WHERE rule_id = %s AND deleted_at IS NULL FOR UPDATE",
@@ -58,6 +61,7 @@ def _get_rule(cur, rule_id):
 
 
 def create_rule(conn, rule: PolicyRule) -> dict:
+    """Store a new policy rule for a registered model and return it as a dict."""
     with conn.cursor(row_factory=dict_row) as cur:
         _require_model(cur, rule.model_id)
         cur.execute(
@@ -83,6 +87,7 @@ def create_rule(conn, rule: PolicyRule) -> dict:
 
 
 def list_rules(conn, model_id: str, include_deleted: bool = False) -> list[dict]:
+    """Return a model's rules, oldest first; deleted rules only when include_deleted is True."""
     sql = f"SELECT {RULE_COLUMNS} FROM policy_rules WHERE model_id = %s"
     if not include_deleted:
         sql += " AND deleted_at IS NULL"
@@ -283,6 +288,10 @@ def evaluate_model(conn, model_id: str) -> dict:
 
 
 def list_alerts(conn, model_id: str, status: str | None = None, limit: int = 100) -> list[dict]:
+    """Return a model's alerts with the details of the rule that raised each one.
+
+    Optionally filtered by status and limited to `limit` rows.
+    """
     sql = (
         "SELECT a.alert_id, a.rule_id, a.snapshot_id, a.model_id, a.window_end, "
         "a.recovered_window_end, a.severity, a.status, a.message, a.raised_at, "

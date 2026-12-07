@@ -1,3 +1,5 @@
+"""Tests for canonical JSON and record hashing (hashing.py)."""
+
 import hashlib
 
 import pytest

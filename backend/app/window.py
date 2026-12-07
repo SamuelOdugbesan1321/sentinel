@@ -41,6 +41,7 @@ class RollingPsi:
 
     def __init__(self, baseline, window_size, bins=DEFAULT_BINS,
                  min_size=MIN_WINDOW, epsilon=EPSILON):
+        """Set up the baseline bin counts; window_size must be at least min_size."""
         if window_size < min_size:
             raise ValueError(
                 f"window_size ({window_size}) must be at least min_size ({min_size})"
@@ -74,6 +75,7 @@ class RollingPsi:
         self._window = deque()  # (value, bin index or None), oldest first
 
     def _bin_of(self, value):
+        """Index of the bin a value falls in, using the same rule as drift._count_bins."""
         if self._edges is None:
             return 0 if value == self._constant else 1
         # same rule as drift._count_bins; outer bins are open-ended
@@ -93,10 +95,12 @@ class RollingPsi:
                 self._usable -= 1
 
     def add_many(self, values):
+        """Add values one by one, in order."""
         for value in values:
             self.add(value)
 
     def __len__(self):
+        """Number of values currently in the window."""
         return len(self._window)
 
     @property
@@ -139,6 +143,7 @@ class RollingFeatureMonitor:
     """
 
     def __init__(self, baseline_rows, features, window_size, **kwargs):
+        """Create one RollingPsi per feature, each built from the baseline rows."""
         self._features = list(features)
         self._psi = {
             name: RollingPsi([row.get(name) for row in baseline_rows], window_size,

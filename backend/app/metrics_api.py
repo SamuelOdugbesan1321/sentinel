@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/v1", tags=["metrics"])
 
 
 def _require_model(conn, model_id):
+    """Raise an HTTP 404 if the model is not registered."""
     row = conn.execute(
         "SELECT model_id FROM model_registry WHERE model_id = %s", (model_id,)
     ).fetchone()

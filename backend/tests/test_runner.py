@@ -1,3 +1,5 @@
+"""Tests for computing metric snapshots from stored decisions (runner.py)."""
+
 import random
 from datetime import datetime, timedelta, timezone
 

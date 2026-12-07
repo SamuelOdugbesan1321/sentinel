@@ -37,6 +37,7 @@ PAIRS = [
 
 
 def hex_rgb(v):
+    """Convert #rgb or #rrggbb text to an (r, g, b) tuple, or None if it is not a hex colour."""
     m = re.fullmatch(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})", v.strip())
     if not m:
         return None
@@ -47,7 +48,9 @@ def hex_rgb(v):
 
 
 def lum(rgb):
+    """Relative luminance of an RGB colour (WCAG formula)."""
     def ch(c):
+        """Linearise one 0-255 colour channel."""
         c /= 255
         return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
     r, g, b = rgb
@@ -55,11 +58,13 @@ def lum(rgb):
 
 
 def ratio(a, b):
+    """WCAG contrast ratio of two RGB colours."""
     hi, lo = sorted((lum(a), lum(b)), reverse=True)
     return (hi + 0.05) / (lo + 0.05)
 
 
 def parse_css(text):
+    """Read the CSS colour tokens, keeping the dark-mode media query separate."""
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     spans = []
     for m in re.finditer(r"@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{", text):
@@ -76,6 +81,7 @@ def parse_css(text):
 
 
 def rule_prop(text, selector, prop):
+    """Value of a property inside the CSS rule of a selector, or None."""
     found = None
     for m in re.finditer(re.escape(selector) + r"\s*\{([^}]*)\}", text):
         for p in re.finditer(r"(?<![a-z-])" + re.escape(prop) + r"\s*:\s*([^;]+)", m.group(1)):
@@ -84,6 +90,7 @@ def rule_prop(text, selector, prop):
 
 
 def value_rgb(tokens, v, depth=0):
+    """Resolve a colour value (hex or var(...) reference) to RGB, following references up to a depth limit."""
     if v is None or depth > 6:
         return None
     v = v.strip()
@@ -96,6 +103,7 @@ def value_rgb(tokens, v, depth=0):
 
 
 def resolve(tokens, text, spec):
+    """Resolve a colour spec (a token name or 'rule:selector:property') to RGB."""
     if spec.startswith("rule:"):
         _, sel, prop = spec.split(":", 2)
         v = rule_prop(text, sel, prop)
@@ -106,6 +114,7 @@ def resolve(tokens, text, spec):
 
 
 def main():
+    """Command-line entry point: check each colour pair against its minimum contrast and print the results."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--css", default=str(CSS))
     ap.add_argument("--md", help="also write the results as a Markdown table")

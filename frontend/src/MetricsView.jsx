@@ -1,3 +1,5 @@
+// Metrics view: PSI, KS and DPD values of a model over time.
+
 import { useEffect, useMemo, useState } from "react";
 import { api, fmt, fmtTime } from "./api.js";
 import { Pager, usePaged } from "./components.jsx";
@@ -8,12 +10,14 @@ import { Pager, usePaged } from "./components.jsx";
 const PSI_MODERATE = 0.1;
 const PSI_SIGNIFICANT = 0.25;
 
+// Reading aid for a PSI value (stable, moderate or significant) using the two limits above.
 function psiStatus(value) {
   if (value >= PSI_SIGNIFICANT) return { label: "Significant shift", mark: "▲", cls: "bad" };
   if (value >= PSI_MODERATE) return { label: "Moderate shift", mark: "◆", cls: "warn" };
   return { label: "Stable", mark: "●", cls: "ok" };
 }
 
+// Shows a metric value together with a text status, never colour alone.
 function Status({ metric, value }) {
   if (metric === "psi") {
     const s = psiStatus(value);
@@ -22,6 +26,7 @@ function Status({ metric, value }) {
   return <span className="badge none">No guide level</span>;
 }
 
+// Small line chart of metric values over time, drawn without a chart library.
 function LineChart({ series }) {
   const W = 760, H = 300, L = 56, R = 20, T = 16, B = 44;
   const pts = series.points;
@@ -76,6 +81,7 @@ function LineChart({ series }) {
   );
 }
 
+// Metrics for one model.
 export default function MetricsView({ modelId, reloadModels }) {
   const [targets, setTargets] = useState([]);
   const [selected, setSelected] = useState(null);

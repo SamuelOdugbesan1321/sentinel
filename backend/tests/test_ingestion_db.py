@@ -1,3 +1,5 @@
+"""Tests for storing ingested decisions in the database."""
+
 import uuid
 
 import psycopg

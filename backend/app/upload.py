@@ -36,17 +36,20 @@ class UploadError(Exception):
 
 @dataclass
 class ParseResult:
+    """Records accepted and rows rejected while parsing an upload, with the first few errors."""
     records: list = field(default_factory=list)
     rejected: int = 0
     errors: list = field(default_factory=list)  # [{"row": int, "error": str}], capped
 
     def reject(self, row, message):
+        """Count a rejected row and keep its message until MAX_ERRORS_REPORTED is reached."""
         self.rejected += 1
         if len(self.errors) < MAX_ERRORS_REPORTED:
             self.errors.append({"row": row, "error": message})
 
 
 def _describe(exc):
+    """Join the messages of a Pydantic error into one line."""
     return "; ".join(
         f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
     )
@@ -70,6 +73,7 @@ def _convert(cell):
 
 
 def parse_csv(content, model_id):
+    """Parse an uploaded CSV file into decision records; invalid rows are rejected and counted."""
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -128,6 +132,7 @@ def parse_csv(content, model_id):
 
 
 def parse_json(content, model_id):
+    """Parse an uploaded JSON file into decision records; invalid rows are rejected and counted."""
     try:
         data = json.loads(content.decode("utf-8-sig"))
     except UnicodeDecodeError:

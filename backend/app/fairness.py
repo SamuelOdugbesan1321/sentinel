@@ -36,6 +36,7 @@ MIN_GROUP_SIZE = 30
 
 @dataclass(frozen=True)
 class DpdResult:
+    """Demographic parity difference with each group's rate and size and the groups with the highest and lowest rate."""
     dpd: float
     rates: dict  # group -> rate of outcome 1, for the groups that were compared
     sizes: dict  # group -> number of records, for every group (including small ones)
@@ -47,6 +48,7 @@ class DpdResult:
 
 
 def _is_missing(value):
+    """True for None and NaN."""
     return value is None or (isinstance(value, float) and math.isnan(value))
 
 

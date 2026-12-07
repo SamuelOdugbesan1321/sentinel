@@ -19,10 +19,12 @@ SKIP = {"HTTPValidationError", "ValidationError"}
 
 
 def cell(x):
+    """Make text safe for a Markdown table cell."""
     return str(x).replace("|", "/").replace("\n", " ").strip()
 
 
 def type_of(s):
+    """Readable type name for a JSON-schema fragment."""
     if "$ref" in s:
         return s["$ref"].split("/")[-1]
     if "anyOf" in s:
@@ -38,6 +40,7 @@ def type_of(s):
 
 
 def content_type_and_schema(content):
+    """First content type and its schema from an OpenAPI request or response body."""
     if not content:
         return None, None
     ctype = next(iter(content))
@@ -45,6 +48,7 @@ def content_type_and_schema(content):
 
 
 def schema_section(name, sch):
+    """Markdown section describing one schema."""
     out = [f"### {name}", ""]
     if sch.get("description"):
         out += [cell(sch["description"]), ""]

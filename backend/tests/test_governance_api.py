@@ -1,3 +1,5 @@
+"""Tests for the rule and alert endpoints (governance_api.py)."""
+
 import uuid
 
 import psycopg

@@ -1,3 +1,5 @@
+"""Tests for policy rules and alerts stored in the database (alerting.py)."""
+
 import uuid
 from datetime import datetime, timedelta, timezone
 

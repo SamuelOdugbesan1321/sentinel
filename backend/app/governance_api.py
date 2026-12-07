@@ -48,6 +48,7 @@ class RulePatch(BaseModel):
     rationale: Optional[str] = Field(default=None, min_length=10)
 
 
+# Request body to acknowledge or resolve an alert; `by` names the reviewer.
 class AlertStatusIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -56,11 +57,13 @@ class AlertStatusIn(BaseModel):
 
 
 def _invalid(exc: ValidationError) -> HTTPException:
+    """Turn a Pydantic ValidationError into an HTTP 422 error."""
     return HTTPException(
         status_code=422, detail=exc.errors(include_url=False, include_context=False)
     )
 
 
+# Route: create a policy rule for a model.
 @router.post("/models/{model_id}/rules", status_code=201)
 def create_rule(model_id: str, body: RuleIn, conn=Depends(get_conn)):
     _require_model(conn, model_id)
@@ -73,12 +76,14 @@ def create_rule(model_id: str, body: RuleIn, conn=Depends(get_conn)):
     return row
 
 
+# Route: list a model's rules.
 @router.get("/models/{model_id}/rules")
 def list_rules(model_id: str, conn=Depends(get_conn)):
     _require_model(conn, model_id)
     return alerting.list_rules(conn, model_id)
 
 
+# Route: change fields of a rule (at least one field is required).
 @router.patch("/rules/{rule_id}")
 def patch_rule(rule_id: uuid.UUID, body: RulePatch, conn=Depends(get_conn)):
     changes = body.model_dump(exclude_unset=True)
@@ -94,6 +99,7 @@ def patch_rule(rule_id: uuid.UUID, body: RulePatch, conn=Depends(get_conn)):
     return row
 
 
+# Route: delete a rule.
 @router.delete("/rules/{rule_id}")
 def delete_rule(rule_id: uuid.UUID, conn=Depends(get_conn)):
     try:
@@ -113,6 +119,7 @@ def evaluate(model_id: str, conn=Depends(get_conn)):
     return result
 
 
+# Route: list a model's alerts, optionally filtered by status.
 @router.get("/models/{model_id}/alerts")
 def list_alerts(
     model_id: str,
@@ -124,6 +131,7 @@ def list_alerts(
     return alerting.list_alerts(conn, model_id, status, limit)
 
 
+# Route: acknowledge or resolve an alert.
 @router.patch("/alerts/{alert_id}")
 def patch_alert(alert_id: uuid.UUID, body: AlertStatusIn, conn=Depends(get_conn)):
     try:

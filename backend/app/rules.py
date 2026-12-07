@@ -1,9 +1,12 @@
+"""Policy rule model: the metrics, comparators and severities a rule can use, and validation of its fields."""
+
 from enum import Enum
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
+# Metrics a rule can watch.
 class Metric(str, Enum):
     psi = "psi"
     ks = "ks"
@@ -11,6 +14,7 @@ class Metric(str, Enum):
     eod = "eod"
 
 
+# How a metric value is compared with the threshold: gt, gte, lt, lte.
 class Comparator(str, Enum):
     gt = "gt"
     gte = "gte"
@@ -18,12 +22,14 @@ class Comparator(str, Enum):
     lte = "lte"
 
 
+# How serious a breach of the rule is.
 class Severity(str, Enum):
     info = "info"
     warning = "warning"
     critical = "critical"
 
 
+# A policy rule: what to watch, the limit, how many windows in a row, and why.
 class PolicyRule(BaseModel):
     model_config = ConfigDict(extra="forbid", protected_namespaces=())
 

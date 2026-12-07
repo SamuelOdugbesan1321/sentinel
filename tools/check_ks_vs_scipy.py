@@ -20,6 +20,7 @@ from app.drift import ks_drift, ks_two_sample  # noqa: E402
 
 
 def main():
+    """Command-line entry point: compare Sentinel's KS test with SciPy on random samples."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cases", type=int, default=500)
     ap.add_argument("--seed", type=int, default=3)
@@ -29,6 +30,7 @@ def main():
     rng = random.Random(args.seed)
 
     def sample(n, shift, decimals):
+        """Draw n normal values shifted by `shift`, rounded to `decimals` places when given (creates ties)."""
         return [round(rng.gauss(shift, 1), decimals) if decimals is not None
                 else rng.gauss(shift, 1) for _ in range(n)]
 

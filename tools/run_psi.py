@@ -26,6 +26,7 @@ SHIFTED_FEATURES = ("credit_amount", "duration_months")
 
 
 def load_rows(url, model_id):
+    """Load a model's stored decisions from the database."""
     import psycopg
     from psycopg.rows import dict_row
 
@@ -38,12 +39,14 @@ def load_rows(url, model_id):
 
 
 def column_values(rows, name):
+    """Values of one feature (or the prediction score) from every row."""
     if name == "prediction_score":
         return [float(r["prediction_score"]) for r in rows]
     return [r["features"].get(name) for r in rows]
 
 
 def _is_numeric(values):
+    """True if every non-missing value is a number (booleans excluded)."""
     return all(
         isinstance(v, (int, float, Decimal)) and not isinstance(v, bool)
         for v in values if v is not None
@@ -69,6 +72,7 @@ def analyse(baseline_rows, comparison_rows):
 
 
 def shifted(rows, factor):
+    """Copy of the rows with the features shifted by `factor`, to show PSI reacting to drift."""
     out = []
     for r in rows:
         features = dict(r["features"])
@@ -80,6 +84,7 @@ def shifted(rows, factor):
 
 
 def print_table(title, results):
+    """Print the PSI results as a table."""
     print(f"\n{title}")
     print(f"{'feature':<26}{'type':<13}{'PSI':>8}  {'level':<12}{'bins':>5}{'missing':>9}  note")
     for name, kind, res, note in results:
@@ -96,6 +101,7 @@ def print_table(title, results):
 
 
 def main():
+    """Command-line entry point: compute and print PSI for a model."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--db", default=DEFAULT_URL)
     parser.add_argument("--model-id", default="german_credit_v1")

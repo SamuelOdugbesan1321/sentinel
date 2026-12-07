@@ -39,6 +39,7 @@ SUMMARY_SQL = (
 
 
 def list_models(conn):
+    """Models in the database with their number of stored decisions."""
     rows = conn.execute(
         "SELECT model_id, count(*) AS decisions FROM decision_records "
         "GROUP BY model_id ORDER BY model_id"
@@ -48,6 +49,7 @@ def list_models(conn):
 
 
 def main():
+    """Command-line entry point: compute and print the metrics for a model."""
     import psycopg
     from psycopg.rows import dict_row
 

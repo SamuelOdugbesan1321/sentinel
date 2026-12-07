@@ -38,10 +38,12 @@ DEMO_USER = "trace_demo"
 
 
 def short(h):
+    """First 16 characters of a hash followed by '...'."""
     return h[:16] + "..."
 
 
 def main():
+    """Command-line entry point: trace one alert back to its snapshot and audit entries."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--model-id", required=True)
     ap.add_argument("--baseline", type=int, default=300)

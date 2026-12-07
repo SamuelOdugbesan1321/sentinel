@@ -48,6 +48,7 @@ FEMALE_CODES = {"A92", "A95"}  # personal_status codes that mean female
 
 
 def build_records(data_path, model_id, start):
+    """Read german.data and turn each row into a decision record, starting at time `start`."""
     df = pd.read_csv(data_path, sep=r"\s+", header=None, names=COLUMNS)
     print(f"read {len(df)} rows from {data_path}")
 
@@ -89,6 +90,7 @@ def build_records(data_path, model_id, start):
 
 
 def main():
+    """Command-line entry point: build the records and send them to the API."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--data", default="data/credit/german.data")

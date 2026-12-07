@@ -1,3 +1,5 @@
+"""Database connection helper (get_conn) used by the API routes and the command-line tools."""
+
 import os
 
 import psycopg

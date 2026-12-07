@@ -24,6 +24,7 @@ SQL = (
 
 
 def main():
+    """Command-line entry point: parse the arguments and run the label-rate check."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--db", default=DEFAULT_URL)
     parser.add_argument("--model-id", required=True)
